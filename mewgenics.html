@@ -1,0 +1,2187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gabriel Forman — Mewgenics Closed-Loop Architect</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Plus+Jakarta+Sans:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #121110;
+      --surface: #1a1918;
+      --card-bg: #201e1c;
+      --panel-bg: #161514;
+      --text: #e8e4df;
+      --text-muted: #9e9890;
+      --brick: #c25e38;
+      --brick-light: #e07a52;
+      --clay: #d68c68;
+      --sage: #7aa689;
+      --slate: #7395b8;
+      --gold: #d9a85b;
+      --rose: #c77b8b;
+      --border: rgba(232, 228, 223, 0.12);
+      --border-strong: rgba(224, 122, 82, 0.35);
+      --font-serif: "Playfair Display", Georgia, serif;
+      --font-display: "Cinzel", Georgia, serif;
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+    }
+
+    /* Custom Cursor (continuous with index.html) */
+    .custom-cursor {
+      position: fixed;
+      width: 11px;
+      height: 11px;
+      background: var(--brick);
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 9999;
+      mix-blend-mode: difference;
+    }
+
+    .custom-cursor-follower {
+      position: fixed;
+      width: 38px;
+      height: 38px;
+      border: 1px solid rgba(224, 122, 82, 0.45);
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      transition: transform 0.14s ease-out;
+      z-index: 9998;
+    }
+
+    /* Header — Matches converter.html top bar & screenshot */
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 1000;
+      padding: 15px 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(180deg, rgba(18,17,16,0.95) 0%, rgba(26,25,24,0.85) 100%);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 36px;
+    }
+
+    nav a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.85rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-weight: 500;
+      transition: color 0.3s ease;
+    }
+
+    nav a:hover {
+      color: var(--brick-light);
+    }
+
+    /* Abstract Background Decals (Matching index.html) */
+    .bg-decal {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.25;
+    }
+
+    .geo-accent {
+      pointer-events: none;
+      user-select: none;
+      z-index: 1;
+    }
+
+    .hero-datum-line {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 28px 0 0;
+      opacity: 0.45;
+    }
+
+    .datum-bar {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, var(--brick) 0%, rgba(224, 122, 82, 0.08) 100%);
+    }
+
+    /* Back to Overview Link (Matches converter.html & demo.html) */
+    .nav-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--brick-light);
+      text-decoration: none;
+      font-size: 0.78rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      font-weight: 500;
+      margin-bottom: 24px;
+      transition: all 0.25s ease;
+    }
+
+    .nav-back:hover {
+      color: var(--text);
+      transform: translateX(-4px);
+    }
+
+    /* Layout Helpers */
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 48px;
+      position: relative;
+      z-index: 2;
+    }
+
+    section {
+      padding: 96px 0;
+      border-top: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--brick-light);
+      margin-bottom: 16px;
+      display: inline-block;
+    }
+
+    h2.section-heading {
+      font-family: var(--font-serif);
+      font-size: clamp(2rem, 3.6vw, 3rem);
+      font-weight: 400;
+      line-height: 1.15;
+      margin-bottom: 18px;
+    }
+
+    .lead {
+      font-size: 1.1rem;
+      line-height: 1.75;
+      color: var(--text-muted);
+      max-width: 740px;
+    }
+
+    /* Editorial Dossier Hero */
+    .dossier-hero {
+      padding: 132px 0 84px;
+      border-top: none;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.95fr;
+      gap: 56px;
+      align-items: end;
+    }
+
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--clay);
+      margin-bottom: 18px;
+    }
+
+    .hero-kicker::before {
+      content: "";
+      width: 26px;
+      height: 1px;
+      background: var(--brick-light);
+    }
+
+    .hero-title {
+      font-family: var(--font-serif);
+      font-size: clamp(2.8rem, 5.4vw, 4.7rem);
+      font-weight: 400;
+      line-height: 1.04;
+      letter-spacing: -0.02em;
+      margin-bottom: 24px;
+    }
+
+    .hero-title em {
+      font-style: italic;
+      color: var(--clay);
+    }
+
+    .hero-summary {
+      font-size: 1.12rem;
+      line-height: 1.72;
+      color: var(--text-muted);
+      margin-bottom: 30px;
+      max-width: 620px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 4px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.25s ease;
+      font-family: var(--font-sans);
+    }
+
+    .btn-primary {
+      background: var(--brick);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--brick-light);
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost {
+      background: rgba(26, 25, 24, 0.72);
+      border-color: var(--border);
+      color: var(--text);
+      backdrop-filter: blur(4px);
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--brick-light);
+      color: var(--brick-light);
+      transform: translateY(-1px);
+    }
+
+    /* Right-side Spec Card */
+    .spec-sheet {
+      background: linear-gradient(160deg, rgba(32, 30, 28, 0.9) 0%, rgba(20, 19, 18, 0.94) 100%);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(6px);
+    }
+
+    .spec-sheet-title {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--clay);
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .spec-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 10px 0;
+      border-bottom: 1px dashed rgba(232, 228, 223, 0.08);
+      gap: 16px;
+    }
+
+    .spec-row:last-child {
+      border-bottom: none;
+    }
+
+    .spec-key {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .spec-val {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      color: var(--text);
+      text-align: right;
+    }
+
+    .spec-val.accent {
+      color: var(--brick-light);
+    }
+
+    .spec-val a {
+      color: var(--brick-light);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(224, 122, 82, 0.4);
+      padding-bottom: 1px;
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .spec-val a:hover {
+      color: var(--text);
+      border-bottom-color: var(--text);
+    }
+
+    /* Closed-Loop Flow Strip */
+    .loop-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      margin-top: 40px;
+    }
+
+    .loop-card {
+      background: rgba(26, 25, 24, 0.86);
+      backdrop-filter: blur(4px);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 24px 22px;
+      position: relative;
+      transition: border-color 0.25s ease, transform 0.25s ease;
+    }
+
+    .loop-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-3px);
+    }
+
+    .loop-num {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--brick-light);
+      letter-spacing: 0.16em;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .loop-card h3 {
+      font-family: var(--font-serif);
+      font-size: 1.35rem;
+      font-weight: 400;
+      margin-bottom: 10px;
+    }
+
+    .loop-card p {
+      font-size: 0.92rem;
+      line-height: 1.65;
+      color: var(--text-muted);
+    }
+
+    /* Interactive Demo Lab Frames */
+    .lab-frame {
+      margin-top: 34px;
+      background: rgba(26, 25, 24, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(4px);
+    }
+
+    .lab-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 22px;
+      background: var(--panel-bg);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .lab-toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chip-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      padding: 8px 13px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .chip-btn:hover {
+      border-color: var(--clay);
+      color: var(--text);
+    }
+
+    .chip-btn.active {
+      background: rgba(194, 94, 56, 0.22);
+      border-color: var(--brick-light);
+      color: #fff;
+    }
+
+    .chip-btn.run-btn {
+      background: var(--brick);
+      border-color: var(--brick);
+      color: #fff;
+      font-weight: 500;
+    }
+
+    .chip-btn.run-btn:hover {
+      background: var(--brick-light);
+    }
+
+    /* Demo 1 Layout */
+    .attic-layout {
+      display: grid;
+      grid-template-columns: 1.55fr 0.85fr;
+      min-height: 460px;
+    }
+
+    .attic-canvas-wrap {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle at 50% 45%, #201c1a 0%, #141312 80%);
+      border-right: 1px solid var(--border);
+      position: relative;
+    }
+
+    #atticCanvas {
+      width: 100%;
+      max-width: 720px;
+      height: auto;
+      display: block;
+      cursor: pointer;
+      border-radius: 6px;
+    }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 14px;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .attic-sidebar {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      background: var(--surface);
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .stat-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+    }
+
+    .stat-pill-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-muted);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .stat-pill-val {
+      font-family: var(--font-mono);
+      font-size: 1.2rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .inspector-box {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 16px;
+      flex: 1;
+    }
+
+    .inspector-box h4 {
+      font-family: var(--font-serif);
+      font-size: 1.2rem;
+      font-weight: 400;
+      margin-bottom: 6px;
+    }
+
+    .inspector-meta {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--clay);
+      margin-bottom: 10px;
+      line-height: 1.5;
+    }
+
+    .inspector-desc {
+      font-size: 0.88rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .sa-telemetry {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Demo 2 Layout (Genetics & COI Lab) */
+    .genetics-layout {
+      display: grid;
+      grid-template-columns: 1.05fr 1.15fr;
+    }
+
+    .roster-panel {
+      padding: 24px;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .parent-selectors {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .select-group label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--clay);
+      margin-bottom: 6px;
+    }
+
+    .select-group select {
+      width: 100%;
+      background: var(--panel-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 12px;
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .select-group select:focus {
+      outline: none;
+      border-color: var(--brick-light);
+    }
+
+    .cat-cards-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .cat-mini-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px;
+    }
+
+    .cat-mini-name {
+      font-family: var(--font-serif);
+      font-size: 1.15rem;
+      margin-bottom: 2px;
+    }
+
+    .cat-mini-sub {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .stat-bar-row {
+      display: grid;
+      grid-template-columns: 32px 1fr 18px;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+    }
+
+    .stat-bar-track {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .stat-bar-fill {
+      height: 100%;
+      background: var(--clay);
+      border-radius: 3px;
+    }
+
+    .stat-bar-fill.seven {
+      background: var(--gold);
+    }
+
+    .stat-bar-fill.cha {
+      background: var(--rose);
+      opacity: 0.7;
+    }
+
+    .stim-slider-box {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px 16px;
+    }
+
+    .stim-slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--brick-light);
+      cursor: pointer;
+    }
+
+    .analysis-panel {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      background: radial-gradient(circle at 80% 10%, rgba(194, 94, 56, 0.08) 0%, transparent 60%);
+    }
+
+    .coi-banner {
+      padding: 14px 16px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .coi-banner.safe {
+      background: rgba(122, 166, 137, 0.12);
+      border-color: rgba(122, 166, 137, 0.45);
+    }
+
+    .coi-banner.warn {
+      background: rgba(217, 168, 91, 0.12);
+      border-color: rgba(217, 168, 91, 0.45);
+    }
+
+    .coi-banner.danger {
+      background: rgba(199, 123, 139, 0.14);
+      border-color: rgba(199, 123, 139, 0.55);
+    }
+
+    .coi-val {
+      font-family: var(--font-mono);
+      font-size: 1.35rem;
+      font-weight: 500;
+    }
+
+    #curveCanvas {
+      width: 100%;
+      height: 175px;
+      display: block;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .sim-output {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px 16px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      line-height: 1.65;
+      color: var(--text-muted);
+    }
+
+    /* Engineering Deep-Dive Cards */
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+      margin-top: 36px;
+    }
+
+    .pillar-card {
+      background: rgba(26, 25, 24, 0.88);
+      backdrop-filter: blur(4px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 28px;
+    }
+
+    .pillar-card h3 {
+      font-family: var(--font-serif);
+      font-size: 1.45rem;
+      font-weight: 400;
+      margin-bottom: 12px;
+    }
+
+    .pillar-card p {
+      font-size: 0.96rem;
+      line-height: 1.72;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .pillar-card p:last-child {
+      margin-bottom: 0;
+    }
+
+    .formula-pill {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 6px 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--clay);
+    }
+
+    footer {
+      padding: 48px;
+      text-align: center;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      letter-spacing: 0.05em;
+    }
+
+    footer a {
+      color: var(--brick-light);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 960px) {
+      .container {
+        padding: 0 22px;
+      }
+      header {
+        padding: 15px 22px;
+      }
+      .header-graphic {
+        display: none !important;
+      }
+      .hero-grid,
+      .attic-layout,
+      .genetics-layout,
+      .pillars-grid {
+        grid-template-columns: 1fr;
+      }
+      .loop-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .attic-canvas-wrap,
+      .roster-panel {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .custom-cursor,
+      .custom-cursor-follower {
+        display: none;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .loop-grid,
+      .parent-selectors,
+      .cat-cards-pair {
+        grid-template-columns: 1fr;
+      }
+      nav {
+        gap: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Custom Magnetic Cursor -->
+  <div class="custom-cursor" id="cursor"></div>
+  <div class="custom-cursor-follower" id="cursor-follower"></div>
+
+  <!-- Header — Matches converter.html Layout with Custom Closed-Loop Mewgenics Schematic -->
+  <header>
+    <a href="index.html" class="brand">Gabriel Forman</a>
+
+    <!-- Custom Mewgenics Closed-Loop Schematic: Pedigree DAG ⇄ Simulated Annealing Aperture ⇄ Sloped Attic 2D Packer -->
+    <div class="geo-accent header-graphic" style="opacity: 0.68; display: flex; align-items: center; transform: translateX(-18px); filter: drop-shadow(0 0 12px rgba(194, 94, 56, 0.22));">
+      <svg width="390" height="62" viewBox="0 0 408 86" fill="none" xmlns="http://www.w3.org/2000/svg" style="max-width: 44vw; height: auto;">
+        <!-- Stage 1 (Left Endpoint): Pedigree Ancestor DAG & Kinship Tree (Wright's COI) -->
+        <g stroke="rgba(224, 122, 82, 0.45)" stroke-width="1">
+          <!-- Gen 0 -> Gen 1 pairing branches -->
+          <line x1="14" y1="20" x2="36" y2="30" />
+          <line x1="14" y1="36" x2="36" y2="30" />
+          <line x1="14" y1="50" x2="36" y2="56" />
+          <line x1="14" y1="66" x2="36" y2="56" />
+          <!-- Cross-kinship check (dashed COI path) -->
+          <line x1="14" y1="36" x2="36" y2="56" stroke="rgba(214, 140, 104, 0.35)" stroke-dasharray="2 2.5" />
+          <!-- Gen 1 -> Selected Outcross Pair -->
+          <line x1="36" y1="30" x2="58" y2="43" stroke="var(--brick-light)" stroke-width="1.2" />
+          <line x1="36" y1="56" x2="58" y2="43" stroke="var(--brick-light)" stroke-width="1.2" />
+        </g>
+        <!-- Pedigree Nodes -->
+        <circle cx="14" cy="20" r="2.2" fill="var(--clay)" />
+        <circle cx="14" cy="36" r="2.2" fill="var(--brick)" />
+        <circle cx="14" cy="50" r="2.2" fill="var(--clay)" />
+        <circle cx="14" cy="66" r="2.2" fill="var(--brick)" />
+        <circle cx="36" cy="30" r="2.6" fill="var(--brick-light)" />
+        <circle cx="36" cy="56" r="2.6" fill="var(--brick-light)" />
+        <!-- Selected Offspring Node -->
+        <polygon points="58,37 64,43 58,49 52,43" stroke="var(--brick-light)" stroke-width="1.1" fill="rgba(194, 94, 56, 0.2)" />
+        <circle cx="58" cy="43" r="1.9" fill="var(--text)" />
+
+        <!-- Middle Section: Projection Rays, Annealing Cooling Wave & Closed-Loop Feedback Arc -->
+        <g stroke="rgba(224, 122, 82, 0.28)" stroke-width="1">
+          <!-- Left Span (Pedigree -> Solver Core) -->
+          <line x1="64" y1="43" x2="128" y2="31" stroke-dasharray="2 3" />
+          <line x1="64" y1="43" x2="192" y2="43" />
+          <line x1="128" y1="31" x2="192" y2="43" stroke-dasharray="2 3" />
+          <!-- Left Relay Datum Gate -->
+          <line x1="128" y1="22" x2="128" y2="62" stroke="rgba(214, 140, 104, 0.2)" stroke-width="0.8" />
+
+          <!-- Right Span (Solver Core -> Sloped Attic Grid) -->
+          <line x1="212" y1="43" x2="276" y2="31" />
+          <line x1="276" y1="31" x2="346" y2="34" />
+          <line x1="212" y1="43" x2="334" y2="56" stroke-dasharray="2 3" />
+          <line x1="212" y1="43" x2="276" y2="55" />
+          <line x1="276" y1="55" x2="334" y2="68" />
+          <!-- Right Relay Datum Gate -->
+          <line x1="276" y1="22" x2="276" y2="62" stroke="rgba(214, 140, 104, 0.2)" stroke-width="0.8" />
+        </g>
+
+        <!-- Damped Simulated Annealing Cooling Curve (High-T Exploration -> Low-T Convergence) -->
+        <path d="M 76 43 Q 90 19, 104 43 T 132 43 Q 145 29, 158 43 T 182 43" stroke="rgba(224, 122, 82, 0.44)" stroke-width="1.1" fill="none" />
+        <path d="M 220 43 Q 232 31, 244 43 T 268 43 Q 280 37, 292 43 T 316 43" stroke="rgba(214, 140, 104, 0.4)" stroke-width="1" fill="none" />
+
+        <!-- Closed-Loop Feedback Return Arc (Attic Stimulation -> Breeding Odds) -->
+        <path d="M 332 72 C 254 83, 148 83, 62 51" stroke="rgba(224, 122, 82, 0.36)" stroke-width="1" stroke-dasharray="3 3" fill="none" />
+        <polyline points="67,56 61,51 68,49" stroke="rgba(224, 122, 82, 0.55)" stroke-width="1" fill="none" />
+
+        <!-- Intermediate Relay Nodes -->
+        <circle cx="128" cy="31" r="2" fill="var(--clay)" />
+        <circle cx="128" cy="43" r="2.5" fill="var(--brick-light)" />
+        <circle cx="128" cy="54" r="1.8" fill="var(--clay)" opacity="0.65" />
+        <circle cx="276" cy="31" r="2" fill="var(--clay)" />
+        <circle cx="276" cy="43" r="2.5" fill="var(--brick-light)" />
+        <circle cx="276" cy="55" r="2" fill="var(--clay)" />
+
+        <!-- Stage 2 (Center): Closed-Loop Optimization Aperture -->
+        <circle cx="202" cy="43" r="21" stroke="var(--clay)" stroke-width="0.9" stroke-dasharray="3 3" opacity="0.52" />
+        <circle cx="202" cy="43" r="13" stroke="var(--brick-light)" stroke-width="1" opacity="0.7" />
+        <polygon points="202,33 212,43 202,53 192,43" stroke="var(--brick)" stroke-width="1.2" fill="rgba(194, 94, 56, 0.14)" />
+        <circle cx="202" cy="43" r="2.8" fill="var(--text)" />
+
+        <!-- Stage 3 (Right Endpoint): Sloped-Roof Attic 2D Polyomino Grid -->
+        <!-- Attic Triangle Shell -->
+        <polygon points="332,68 366,14 400,68" stroke="rgba(224, 122, 82, 0.65)" stroke-width="1.2" fill="rgba(18, 17, 16, 0.58)" />
+        <!-- Floor Anchor Rail + Anchor Bolts -->
+        <line x1="332" y1="68" x2="400" y2="68" stroke="var(--clay)" stroke-width="2" />
+        <circle cx="342" cy="68" r="1.4" fill="var(--text)" />
+        <circle cx="354" cy="68" r="1.4" fill="var(--text)" />
+        <circle cx="366" cy="68" r="1.4" fill="var(--text)" />
+        <circle cx="378" cy="68" r="1.4" fill="var(--text)" />
+        <circle cx="390" cy="68" r="1.4" fill="var(--text)" />
+
+        <!-- Stacked 2D Polyomino Furniture Blocks Inside Attic -->
+        <rect x="342" y="55" width="18" height="11" rx="1.5" stroke="var(--brick-light)" stroke-width="1" fill="rgba(194, 94, 56, 0.3)" />
+        <rect x="362" y="48" width="12" height="18" rx="1.5" stroke="var(--clay)" stroke-width="1" fill="rgba(214, 140, 104, 0.24)" />
+        <rect x="376" y="55" width="14" height="11" rx="1.5" stroke="var(--brick-light)" stroke-width="1" fill="rgba(194, 94, 56, 0.28)" />
+        <!-- Topper stacked on shelf -->
+        <rect x="358" y="34" width="16" height="12" rx="1.5" stroke="var(--brick-light)" stroke-width="1.1" fill="rgba(224, 122, 82, 0.34)" />
+        <!-- Support Bolt Highlights on Shelves -->
+        <circle cx="351" cy="55" r="1.5" fill="var(--text)" />
+        <circle cx="368" cy="48" r="1.5" fill="var(--text)" />
+        <circle cx="383" cy="55" r="1.5" fill="var(--text)" />
+        <!-- Peak Node -->
+        <circle cx="366" cy="14" r="2.2" fill="var(--brick-light)" />
+      </svg>
+    </div>
+
+    <nav>
+      <a href="index.html#about">About</a>
+      <a href="index.html#projects">Projects</a>
+      <a href="sports.html">Sports</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- HERO DOSSIER -->
+    <section class="dossier-hero">
+      <!-- Abstract Wave Contour Decal (Matching index.html) -->
+      <svg class="bg-decal" viewBox="0 0 1440 700" preserveAspectRatio="none">
+        <path fill="none" stroke="url(#mewHeroGrad)" stroke-width="1.5" d="M0,330 C340,140 700,510 1060,210 C1240,70 1370,250 1440,300" />
+        <path fill="none" stroke="rgba(224,122,82,0.24)" stroke-width="1.2" d="M0,380 C340,190 700,560 1060,260 C1240,120 1370,300 1440,350" />
+        <path fill="none" stroke="rgba(214,140,104,0.16)" stroke-width="1" d="M0,430 C340,240 700,610 1060,310 C1240,170 1370,350 1440,400" />
+        <path fill="none" stroke="rgba(194,94,56,0.11)" stroke-width="1" d="M0,480 C340,290 700,660 1060,360 C1240,220 1370,400 1440,450" />
+        <defs>
+          <linearGradient id="mewHeroGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#c25e38" stop-opacity="0.15"/>
+            <stop offset="50%" stop-color="#e07a52" stop-opacity="0.72"/>
+            <stop offset="100%" stop-color="#c25e38" stop-opacity="0.15"/>
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <!-- Subtle Drafting Reticle (Upper Right Negative Space, Matching index.html) -->
+      <div class="geo-accent" style="position: absolute; top: 112px; right: 52px; opacity: 0.32;">
+        <svg width="68" height="68" viewBox="0 0 68 68" fill="none">
+          <circle cx="34" cy="34" r="28" stroke="var(--brick-light)" stroke-width="0.8" stroke-dasharray="3 3"/>
+          <circle cx="34" cy="34" r="14" stroke="var(--clay)" stroke-width="0.8"/>
+          <line x1="34" y1="0" x2="34" y2="68" stroke="var(--brick)" stroke-width="0.75"/>
+          <line x1="0" y1="34" x2="68" y2="34" stroke="var(--brick)" stroke-width="0.75"/>
+        </svg>
+      </div>
+
+      <div class="container">
+        <a href="index.html#projects" class="nav-back">← Back to Overview</a>
+
+        <div class="hero-grid">
+          <div>
+            <span class="hero-kicker">Combinatorial Optimization &amp; Game Systems</span>
+            <h1 class="hero-title">
+              Coupling <em>Genetics</em> &amp; <em>2D Spatial Packing</em> in Mewgenics.
+            </h1>
+            <p class="hero-summary">
+              <em>Mewgenics</em> is a tactical roguelike where you breed generations of cats inside a customizable house. Beneath its quirky surface sit two hard computer science problems—<strong>pedigree optimization</strong> and <strong>gravity-constrained 2D bin packing</strong>—that directly depend on one another. This mod solves both in a single closed loop, with zero cheats or RNG tampering.
+            </p>
+            <div class="hero-actions">
+              <a href="https://github.com/Dark-Maagic/Mewgenics-Autopilot" target="_blank" rel="noopener" class="btn btn-primary">View Source on GitHub ↗</a>
+              <a href="#spatial-lab" class="btn btn-ghost">Try 2D Furniture Solver ↓</a>
+              <a href="#genetics-lab" class="btn btn-ghost">Test COI Simulator ↓</a>
+            </div>
+          </div>
+
+          <aside class="spec-sheet">
+            <div class="spec-sheet-title">
+              <span>SYSTEM SPECIFICATION</span>
+              <span>v10.0 • VANILLA LEGIT</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-key">Source Code</span>
+              <span class="spec-val"><a href="https://github.com/Dark-Maagic/Mewgenics-Autopilot" target="_blank" rel="noopener">Dark-Maagic/Mewgenics-Autopilot ↗</a></span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-key">Core Constraint</span>
+              <span class="spec-val accent">0% RNG / Stat Cheating</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-key">Save Ingestion</span>
+              <span class="spec-val">SQLite WAL + LZ4 Blobs</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-key">Genetics Engine</span>
+              <span class="spec-val">Recursive Wright's COI</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-key">Spatial Engine</span>
+              <span class="spec-val">4-Cell Mask + Multi-Move SA</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-key">House Geometry</span>
+              <span class="spec-val">5 Rooms • 584 Grid Tiles</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-key">Runtime Interop</span>
+              <span class="spec-val">AutoCattery DLL + JSON Sync</span>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Subtle Datum Line (Matching index.html) -->
+        <div class="hero-datum-line">
+          <div class="datum-bar"></div>
+          <svg width="24" height="8" viewBox="0 0 24 8" fill="none" style="opacity: 0.7;">
+            <circle cx="4" cy="4" r="2" fill="var(--clay)"/>
+            <line x1="6" y1="4" x2="18" y2="4" stroke="var(--clay)" stroke-width="1"/>
+            <circle cx="20" cy="4" r="2" fill="var(--brick-light)"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 01 / THE CLOSED-LOOP IDEA -->
+    <section id="problem">
+      <!-- Abstract Flowing Background Decal -->
+      <svg class="bg-decal" viewBox="0 0 1440 500" preserveAspectRatio="none">
+        <path fill="none" stroke="rgba(224,122,82,0.22)" stroke-width="1.5" d="M-100,110 C280,440 660,40 1090,390 C1300,530 1500,190 1600,140" />
+        <path fill="none" stroke="rgba(214,140,104,0.15)" stroke-width="1.2" d="M-100,160 C280,490 660,90 1090,440 C1300,580 1500,240 1600,190" />
+        <path fill="none" stroke="rgba(194,94,56,0.1)" stroke-width="1" d="M-100,210 C280,540 660,140 1090,490 C1300,630 1500,290 1600,240" />
+      </svg>
+
+      <div class="container">
+        <span class="section-label">01 / Why This Problem Is Interesting</span>
+        <h2 class="section-heading">Why you can't solve the cats without solving the house.</h2>
+        <p class="lead">
+          In most games, base building and character progression are separate checklists. In <em>Mewgenics</em>, the furniture packed inside a room literally rewrites the probability distribution of every kitten born there—while the cats living in each room change how much Comfort, Health, and Mutation that room requires.
+        </p>
+
+        <div class="loop-grid">
+          <div class="loop-card">
+            <span class="loop-num">STEP 01 • INGEST</span>
+            <h3>Read the Live Save</h3>
+            <p>
+              Safely snapshots the game's live SQLite database (with WAL sidecars), decompresses LZ4 binary blobs, and reconstructs every cat's family tree and every owned piece of furniture—including 2× Rare variants.
+            </p>
+          </div>
+          <div class="loop-card">
+            <span class="loop-num">STEP 02 • GENETICS</span>
+            <h3>Score Bloodlines</h3>
+            <p>
+              Computes exact Wright's Coefficient of Inbreeding (COI) across ancestors, pairs complementary high-stat cats without inbreeding, suppresses "Charisma Drift," and protects top retired defenders.
+            </p>
+          </div>
+          <div class="loop-card">
+            <span class="loop-num">STEP 03 • GEOMETRY</span>
+            <h3>Pack 2D Furniture</h3>
+            <p>
+              Runs multi-move Simulated Annealing across up to 5 rooms using exact 4-state tile physics (solids, shelf bolts, gravity pins, and wall background layers) to hit exact statistical milestones.
+            </p>
+          </div>
+          <div class="loop-card">
+            <span class="loop-num">STEP 04 • FEEDBACK</span>
+            <h3>Close the Loop</h3>
+            <p>
+              Feeds the solved room's actual <em>Stimulation</em> back into the breeding scorer—and aligns room stat sums so the in-game automation DLL always routes breeders to the exact right room.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 / INTERACTIVE DEMO 1: 2D SLOPED ATTIC SOLVER -->
+    <section id="spatial-lab">
+      <!-- Abstract Flowing Background Decal -->
+      <svg class="bg-decal" viewBox="0 0 1440 650" preserveAspectRatio="none">
+        <path fill="none" stroke="rgba(224,122,82,0.19)" stroke-width="1.4" d="M0,490 C320,210 640,590 960,240 C1160,40 1330,360 1440,210" />
+        <path fill="none" stroke="rgba(214,140,104,0.13)" stroke-width="1" d="M0,540 C320,260 640,640 960,290 C1160,90 1330,410 1440,260" />
+        <path fill="none" stroke="rgba(194,94,56,0.09)" stroke-width="1" d="M0,590 C320,310 640,690 960,340 C1160,140 1330,460 1440,310" />
+      </svg>
+
+      <div class="container">
+        <span class="section-label">02 / Interactive Demo — Spatial Optimization</span>
+        <h2 class="section-heading">Live 2D Sloped-Attic Furniture Packer</h2>
+        <p class="lead">
+          Unlike Tetris, furniture cannot be rotated 90° (only horizontally mirrored ⇄), and most pieces have <strong>gravity pins (+)</strong> that must rest on the floor or on another item's <strong>support bolt (●)</strong>. Click any item to inspect its support chain, toggle <strong>★ Rare (2×)</strong>, or run <strong>Simulated Annealing</strong> to watch the solver swap pieces with storage to maximize breeding odds.
+        </p>
+
+        <div class="lab-frame">
+          <div class="lab-toolbar">
+            <div class="lab-toolbar-group">
+              <button class="chip-btn active" data-goal="breeding">Goal: Breeding Chapel (Max Stim)</button>
+              <button class="chip-btn" data-goal="barracks">Goal: Safe Barracks (Comf + Heal)</button>
+              <button class="chip-btn" data-goal="appeal">Goal: High Appeal (Stray Farm)</button>
+            </div>
+            <div class="lab-toolbar-group">
+              <button class="chip-btn run-btn" id="runSaBtn">▶ Run Simulated Annealing</button>
+              <button class="chip-btn" id="shuffleAtticBtn">↻ Shuffle Naive Start</button>
+            </div>
+          </div>
+
+          <div class="attic-layout">
+            <div class="attic-canvas-wrap">
+              <canvas id="atticCanvas" width="700" height="390"></canvas>
+              <div class="legend-bar">
+                <span class="legend-item"><span class="legend-swatch" style="background:#c25e38;"></span>Solid Footprint (■)</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:#f5efe6; border-radius:50%;"></span>Support Bolt (●)</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:#00f5d4;"></span>Parent Shelf Highlight</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:transparent; border:1px dashed #d68c68;"></span>Wall / Background (□)</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:#d9a85b;"></span>★ Rare (2× Stats)</span>
+              </div>
+            </div>
+
+            <div class="attic-sidebar">
+              <div class="stat-grid">
+                <div class="stat-pill">
+                  <span class="stat-pill-label">Stimulation</span>
+                  <span class="stat-pill-val" id="atticStim" style="color:var(--brick-light);">0</span>
+                </div>
+                <div class="stat-pill">
+                  <span class="stat-pill-label">Comfort (Floor ≥ 10)</span>
+                  <span class="stat-pill-val" id="atticComf" style="color:var(--sage);">0</span>
+                </div>
+                <div class="stat-pill">
+                  <span class="stat-pill-label">Health (Floor ≥ 8)</span>
+                  <span class="stat-pill-val" id="atticHeal">0</span>
+                </div>
+                <div class="stat-pill">
+                  <span class="stat-pill-label">P(Higher Stat)</span>
+                  <span class="stat-pill-val" id="atticProb" style="color:var(--gold);">50.0%</span>
+                </div>
+              </div>
+
+              <div class="inspector-box">
+                <h4 id="inspName">Click any furniture piece</h4>
+                <div class="inspector-meta" id="inspMeta">Hover or click on the Attic blueprint to see its build order (#01 → #N), anchor shelf, and stat yield.</div>
+                <p class="inspector-desc" id="inspDesc">
+                  Notice how wide shelf-providers (like tables &amp; bookshelves) are placed first along the floor under the tall center peak, while 1-tile toppers pack snugly into the sloped eaves or stack on top!
+                </p>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="chip-btn" id="toggleRareBtn" disabled>★ Toggle Rare (2×)</button>
+                  <button class="chip-btn" id="syncToGeneticsBtn">Sync Stim → Genetics Lab</button>
+                </div>
+              </div>
+
+              <div class="sa-telemetry">
+                <span id="saStepTxt">Solver: Ready</span>
+                <span id="saScoreTxt">Objective: —</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 / INTERACTIVE DEMO 2: GENETICS, COI & MONTE CARLO LAB -->
+    <section id="genetics-lab">
+      <!-- Abstract Flowing Background Decal -->
+      <svg class="bg-decal" viewBox="0 0 1440 600" preserveAspectRatio="none">
+        <path fill="none" stroke="rgba(224,122,82,0.22)" stroke-width="1.4" d="M0,220 C300,410 640,90 1000,340 C1210,460 1370,190 1440,250" />
+        <path fill="none" stroke="rgba(214,140,104,0.15)" stroke-width="1.1" d="M0,270 C300,460 640,140 1000,390 C1210,510 1370,240 1440,300" />
+        <path fill="none" stroke="rgba(194,94,56,0.10)" stroke-width="1" d="M0,320 C300,510 640,190 1000,440 C1210,560 1370,290 1440,350" />
+      </svg>
+
+      <div class="container">
+        <span class="section-label">03 / Interactive Demo — Evolutionary Genetics</span>
+        <h2 class="section-heading">Wright's COI, Inbreeding Attenuation &amp; Offspring Odds</h2>
+        <p class="lead">
+          Each cat has six core combat stats (1–7) plus <em>Charisma</em> (which acts as a hidden breeding rate multiplier, creating "Charisma Drift" if left unchecked). Pick any two cats below to compute their exact family-tree <strong>Coefficient of Inbreeding (COI)</strong>, see how room <em>Stimulation</em> bends inheritance probabilities, and roll 100 simulated kittens.
+        </p>
+
+        <div class="lab-frame">
+          <div class="lab-toolbar">
+            <div class="lab-toolbar-group">
+              <span style="font-family:var(--font-mono); font-size:0.76rem; color:var(--clay);">QUICK PRESETS:</span>
+              <button class="chip-btn" data-preset="optimal">Optimal Outcross (0% COI)</button>
+              <button class="chip-btn" data-preset="inbred">Sibling Pair (25% COI Trap)</button>
+              <button class="chip-btn" data-preset="drift">Charisma Drift Trap</button>
+            </div>
+            <div class="lab-toolbar-group">
+              <button class="chip-btn run-btn" id="simKittensBtn">🎲 Simulate 100 Kittens</button>
+            </div>
+          </div>
+
+          <div class="genetics-layout">
+            <div class="roster-panel">
+              <div class="parent-selectors">
+                <div class="select-group">
+                  <label for="parentASelect">Parent A</label>
+                  <select id="parentASelect"></select>
+                </div>
+                <div class="select-group">
+                  <label for="parentBSelect">Parent B</label>
+                  <select id="parentBSelect"></select>
+                </div>
+              </div>
+
+              <div class="cat-cards-pair">
+                <div class="cat-mini-card" id="cardA"></div>
+                <div class="cat-mini-card" id="cardB"></div>
+              </div>
+
+              <div class="stim-slider-box">
+                <div class="stim-slider-head">
+                  <span style="color:var(--clay);">ROOM 1 STIMULATION</span>
+                  <span id="stimReadout" style="color:#fff;">Raw: 65 • Effective: 65</span>
+                </div>
+                <input type="range" id="stimSlider" min="0" max="220" value="65" />
+                <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:0.68rem; color:var(--text-muted); margin-top:6px;">
+                  <span>0 (50/50)</span>
+                  <span>32 (100% 1st Spell)</span>
+                  <span>95 (100% Passive)</span>
+                  <span>196 (100% 2nd Spell)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="analysis-panel">
+              <div class="coi-banner safe" id="coiBanner">
+                <div>
+                  <div style="font-family:var(--font-mono); font-size:0.72rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--text-muted);">
+                    Wright's Coefficient of Inbreeding
+                  </div>
+                  <div id="coiMessage" style="font-size:0.9rem; margin-top:4px;">Clean outcross — zero shared ancestry.</div>
+                </div>
+                <div class="coi-val" id="coiValue">0.0%</div>
+              </div>
+
+              <div class="stat-grid" style="grid-template-columns: repeat(3, 1fr);">
+                <div class="stat-pill">
+                  <span class="stat-pill-label">P(Higher Stat)</span>
+                  <span class="stat-pill-val" id="genProb" style="color:var(--gold);">62.3%</span>
+                </div>
+                <div class="stat-pill">
+                  <span class="stat-pill-label">Exp. Combat Sum</span>
+                  <span class="stat-pill-val" id="genExpSum" style="color:var(--sage);">36.4</span>
+                </div>
+                <div class="stat-pill">
+                  <span class="stat-pill-label">1st Spell / Passive</span>
+                  <span class="stat-pill-val" id="genSkills" style="font-size:0.95rem;">100% / 70%</span>
+                </div>
+              </div>
+
+              <canvas id="curveCanvas" width="560" height="175"></canvas>
+
+              <div class="sim-output" id="simOutput">
+                Click <strong>"Simulate 100 Kittens"</strong> to run a Monte Carlo trial using the exact stat-inheritance PMF and Patch 1.1 inbreeding defect rate.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 / SYSTEMS & ALGORITHMIC ARCHITECTURE -->
+    <section id="architecture">
+      <!-- Abstract Flowing Background Decal -->
+      <svg class="bg-decal" viewBox="0 0 1440 540" preserveAspectRatio="none">
+        <path fill="none" stroke="rgba(224,122,82,0.2)" stroke-width="1.4" d="M0,410 C340,150 680,480 1040,180 C1230,30 1360,290 1440,220" />
+        <path fill="none" stroke="rgba(214,140,104,0.14)" stroke-width="1.1" d="M0,460 C340,200 680,530 1040,230 C1230,80 1360,340 1440,270" />
+      </svg>
+
+      <!-- Subtle Secondary Architectural Crosshair Accent -->
+      <div class="geo-accent" style="position: absolute; bottom: 42px; right: 48px; opacity: 0.24;">
+        <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
+          <rect x="8" y="8" width="40" height="40" stroke="var(--clay)" stroke-width="0.8" stroke-dasharray="3 3" transform="rotate(45 28 28)"/>
+          <circle cx="28" cy="28" r="10" stroke="var(--brick-light)" stroke-width="0.8"/>
+          <circle cx="28" cy="28" r="2" fill="var(--clay)"/>
+        </svg>
+      </div>
+
+      <div class="container">
+        <span class="section-label">04 / Under The Hood</span>
+        <h2 class="section-heading">Four engineering challenges that made it work.</h2>
+        <p class="lead">
+          Building a companion optimizer for a live C++ game engine meant treating the game as an untrusted black box—parsing its binary formats safely, modeling its exact math, and coordinating with existing in-game mods. Full source and installation instructions live in the <a href="https://github.com/Dark-Maagic/Mewgenics-Autopilot" target="_blank" rel="noopener" style="color: var(--brick-light); text-decoration: none; border-bottom: 1px solid rgba(224,122,82,0.45);">GitHub repository ↗</a>.
+        </p>
+
+        <div class="pillars-grid">
+          <div class="pillar-card">
+            <h3>1. Exact Tabular Kinship &amp; Anti-Drift</h3>
+            <p>
+              Instead of guessing relatedness by checking only parents, the pedigree engine computes recursive tabular kinship across the entire ancestor DAG, expanding the deeper generation first to avoid double-counting shared ancestors.
+            </p>
+            <p>
+              It also weights <code>CHA</code> at <code>0.20</code> (vs. <code>1.00</code> for combat stats) so high-libido Charisma cats don't silently hijack the gene pool over several generations.
+            </p>
+            <span class="formula-pill">COI(a, b) = f(a, b) = ½ [ f(p₁(a), b) + f(p₂(a), b) ]</span>
+          </div>
+
+          <div class="pillar-card">
+            <h3>2. Multi-Move 2D Spatial Annealing</h3>
+            <p>
+              Greedy packing alone gets stuck whenever a room fills up with mediocre early picks. Our solver runs deterministic multi-move Simulated Annealing supporting <strong>Room→Room Relocates</strong>, <strong>Room↔Room Swaps</strong>, and <strong>Storage↔Room Eviction Swaps</strong>.
+            </p>
+            <p>
+              Every candidate move is validated on the exact 4-state tile grid with horizontal mirroring (⇄) and topologically sorted so the player receives a step-by-step build list (<code>#01 → #N</code>) where shelves always go down before toppers.
+            </p>
+            <span class="formula-pill">P(high) = (1 + 0.01 · S_eff) / (2 + 0.01 · S_eff)</span>
+          </div>
+
+          <div class="pillar-card">
+            <h3>3. Progression-Adaptive Room Roles</h3>
+            <p>
+              A late-game blueprint fails on an early save. The solver inspects unlocked rooms, owned Idols, and achievable stats before picking room roles: for example, because Patch 1.1 only rolls body-part mutations above <strong>Mutation &gt; 10</strong>, Room 4 is automatically repurposed as an Outcross Suite until the player's inventory can actually clear that threshold.
+            </p>
+            <p>
+              Comfort floors dynamically scale with the live headcount routed to each room, and if a star breeder carries a beneficial disorder (like <em>Schrödinger's Syndrome</em>), Chapel Health is soft-capped at 10 to prevent overnight curing.
+            </p>
+          </div>
+
+          <div class="pillar-card">
+            <h3>4. Safe Binary Parsing &amp; Mod Interop</h3>
+            <p>
+              While the game runs, its SQLite save stays open in Write-Ahead Logging (WAL) mode. The companion snapshots the <code>.sav</code>, <code>-wal</code>, and <code>-shm</code> files atomically into a temporary directory before decompressing LZ4 binary blobs—zero risk of save corruption.
+            </p>
+            <p>
+              It enforces an <em>AutoCattery Dominance Margin</em> (guaranteeing the Attic strictly wins the in-game DLL's <code>C+S+H+M</code> room selector) and merges top retired defenders into <code>config/protection.json</code> without overwriting any manual user protections.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>
+      <a href="index.html">← Return to Gabriel Forman</a>
+      &nbsp;•&nbsp;
+      <a href="https://github.com/Dark-Maagic/Mewgenics-Autopilot" target="_blank" rel="noopener">GitHub Repository ↗</a>
+      &nbsp;•&nbsp;
+      Powered by Cloudflare Workers &amp; Pages
+    </p>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. CUSTOM MAGNETIC CURSOR
+    // =========================================================================
+    const cursor = document.getElementById('cursor');
+    const follower = document.getElementById('cursor-follower');
+    let mouseX = window.innerWidth / 2, mouseY = window.innerHeight / 2;
+    let followerX = mouseX, followerY = mouseY;
+
+    window.addEventListener('mousemove', (e) => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+      cursor.style.left = `${mouseX}px`;
+      cursor.style.top = `${mouseY}px`;
+    });
+
+    (function animateCursor() {
+      followerX += (mouseX - followerX) * 0.15;
+      followerY += (mouseY - followerY) * 0.15;
+      follower.style.left = `${followerX}px`;
+      follower.style.top = `${followerY}px`;
+      requestAnimationFrame(animateCursor);
+    })();
+
+    // =========================================================================
+    // 2. INTERACTIVE DEMO 1 — 2D SLOPED ATTIC 4-CELL PACKER + SIMULATED ANNEALING
+    // =========================================================================
+    const ATTIC_W = 19;
+    const ATTIC_H = 8;
+    const baseGrid = Array.from({ length: ATTIC_H }, (_, y) => {
+      return Array.from({ length: ATTIC_W }, (_, x) => {
+        if (y === 0) return (x >= 2 && x <= 16) ? 2 : 1;
+        if (y === 7) return 1;
+        const inset = 1 + y;
+        return (x >= inset && x <= ATTIC_W - 1 - inset) ? 0 : 1;
+      });
+    });
+
+    // Cell types: 1 = Solid, 2 = Solid + Support Bolt, 3 = Pin(+), 4 = Wall/Background(□)
+    const FURNITURE_POOL = [
+      { id: 'idol_stim',   name: 'Idol of Stimulation', w: 1, h: 3, stim: 14, comf: 0,  heal: 0, app: 2,  canRare: false, isRare: false, color: '#5b9474',
+        cells: [[0,0,3],[0,1,1],[0,2,1]], desc: 'Tracy Totem: Massive Stimulation boost with zero Comfort penalty.' },
+      { id: 'sewer_tbl_1', name: 'Sewer Table',         w: 3, h: 2, stim: 11, comf: -1, heal: 0, app: 0,  canRare: true,  isRare: true,  color: '#c25e38',
+        cells: [[0,0,3],[1,0,3],[2,0,3],[0,1,2],[1,1,2],[2,1,2]], desc: '3-wide foundation table providing 3 elevated shelf bolts (●).' },
+      { id: 'sewer_sm',    name: 'Sewer Small Table',   w: 2, h: 2, stim: 8,  comf: -1, heal: 0, app: 0,  canRare: true,  isRare: false, color: '#d68c68',
+        cells: [[0,0,3],[1,0,3],[0,1,2],[1,1,2]], desc: 'Compact 2-wide shelf provider great for stacking toppers.' },
+      { id: 'bookshelf',   name: 'Tall Bookshelf',      w: 2, h: 4, stim: 12, comf: 2,  heal: 0, app: 3,  canRare: true,  isRare: false, color: '#7395b8',
+        cells: [[0,0,3],[1,0,3],[0,1,1],[1,1,1],[0,2,1],[1,2,1],[0,3,2],[1,3,2]], desc: 'Tall Stim powerhouse—must be placed under the center Attic peak.' },
+      { id: 'arcade',      name: 'Arcade Machine',      w: 2, h: 3, stim: 13, comf: 1,  heal: 0, app: 4,  canRare: true,  isRare: true,  color: '#a682a8',
+        cells: [[0,0,3],[1,0,3],[0,1,1],[1,1,1],[0,2,2],[1,2,2]], desc: 'High Stimulation + Appeal with a 2-bolt top shelf.' },
+      { id: 'tv_set',      name: 'Retro Television',    w: 2, h: 2, stim: 7,  comf: 2,  heal: 0, app: 1,  canRare: true,  isRare: false, color: '#63a3a6',
+        cells: [[0,0,3],[1,0,3],[0,1,2],[1,1,2]], desc: 'Stackable mid-tier shelf unit that adds both Stim and Comfort.' },
+      { id: 'couch',       name: 'Plush Couch',         w: 3, h: 2, stim: 0,  comf: 9,  heal: 3, app: 3,  canRare: true,  isRare: false, color: '#7aa689',
+        cells: [[0,0,3],[1,0,3],[2,0,3],[0,1,1],[1,1,1],[2,1,1]], desc: 'Comfort anchor keeping room Comfort safely above overcrowding penalties.' },
+      { id: 'cat_bed',     name: 'Cozy Cat Bed',        w: 2, h: 2, stim: 0,  comf: 6,  heal: 4, app: 1,  canRare: true,  isRare: false, color: '#8fa868',
+        cells: [[0,0,3],[1,0,3],[0,1,1],[1,1,1]], desc: 'Compact Comfort + Health floor pad that fits cleanly under low eaves.' },
+      { id: 'cattree',     name: 'L-Shaped Cat Tree',   w: 2, h: 3, stim: 6,  comf: 4,  heal: 1, app: 2,  canRare: true,  isRare: false, color: '#c99e5a',
+        cells: [[0,0,3],[1,0,3],[0,1,2],[1,1,1],[1,2,2]], desc: 'Asymmetric L-shape: right-click flipping (⇄) lets it hug either sloped roof!' },
+      { id: 'medkit',      name: 'Medkit Box',          w: 1, h: 2, stim: 1,  comf: 0,  heal: 6, app: 0,  canRare: true,  isRare: false, color: '#c77b8b',
+        cells: [[0,0,3],[0,1,1]], desc: '1-tile topper that boosts Health to keep breeding studs healthy.' },
+      { id: 'bleach',      name: 'Bleach Jug',          w: 1, h: 2, stim: 7,  comf: -1, heal: 2, app: 0,  canRare: true,  isRare: true,  color: '#e07a52',
+        cells: [[0,0,3],[0,1,1]], desc: 'High Stim-per-tile 1×1 topper—ideal for elevated shelf bolts.' },
+      { id: 'robo_part',   name: 'Robo Part',           w: 1, h: 2, stim: 6,  comf: -1, heal: 0, app: 1,  canRare: true,  isRare: false, color: '#7e88b8',
+        cells: [[0,0,3],[0,1,1]], desc: 'Dense 1-tile Stim topper for filling top-tier shelves.' },
+      { id: 'fairy_jar',   name: 'Fairy in a Jar',      w: 1, h: 2, stim: 3,  comf: 3,  heal: 5, app: 5,  canRare: true,  isRare: false, color: '#6bab92',
+        cells: [[0,0,3],[0,1,1]], desc: 'All-around 1-tile topper: Health, Comfort, Stim, and high Appeal.' },
+      { id: 'wall_shelf',  name: 'Floating Sky-Shelf',  w: 2, h: 1, stim: 4,  comf: 1,  heal: 0, app: 2,  canRare: true,  isRare: false, color: '#b59c6b',
+        cells: [[0,0,2],[1,0,2]], desc: 'Unanchored floating piece: creates 2 brand-new mid-air shelf bolts (●)!' },
+      { id: 'painting_1',  name: 'Masterwork Painting', w: 2, h: 2, stim: 2,  comf: 2,  heal: 0, app: 11, canRare: true,  isRare: false, color: '#cf8c72',
+        cells: [[0,0,4],[1,0,4],[0,1,4],[1,1,4]], desc: 'Background (□) item: layers directly behind foreground furniture for free Appeal!' },
+      { id: 'poster_2',    name: 'Vintage Poster',      w: 2, h: 2, stim: 4,  comf: 1,  heal: 0, app: 8,  canRare: true,  isRare: false, color: '#b8849e',
+        cells: [[0,0,4],[1,0,4],[0,1,4],[1,1,4]], desc: 'Background (□) wall poster adding Stim + Appeal without blocking floor tiles.' }
+    ];
+
+    let atticGoal = 'breeding';
+    let activeIds = new Set(['couch','cat_bed','sewer_sm','tv_set','medkit','cattree','robo_part','painting_1','fairy_jar','wall_shelf']);
+    let currentPlacements = [];
+    let selectedPlacement = null;
+    let hoveredPlacement = null;
+    let saTimer = null;
+
+    const atticCanvas = document.getElementById('atticCanvas');
+    const actx = atticCanvas.getContext('2d');
+    let atticGridMetrics = { ox: 0, oy: 0, tile: 32 };
+    let atticHitMap = new Map();
+
+    function itemStats(it) {
+      const m = it.isRare ? 2 : 1;
+      return { stim: it.stim * m, comf: it.comf * m, heal: it.heal * m, app: it.app * m };
+    }
+
+    function getOrientations(item) {
+      const norm = item.cells;
+      const flipped = norm.map(([dx, dy, t]) => [item.w - 1 - dx, dy, t]);
+      const sigA = norm.map(c => c.join(',')).sort().join('|');
+      const sigB = flipped.map(c => c.join(',')).sort().join('|');
+      return sigA === sigB ? [{ cells: norm, flipped: false }] : [{ cells: norm, flipped: false }, { cells: flipped, flipped: true }];
+    }
+
+    function packAttic(itemsList) {
+      const occ = Array.from({ length: ATTIC_H }, () => Array(ATTIC_W).fill(false));
+      const wallOcc = Array.from({ length: ATTIC_H }, () => Array(ATTIC_W).fill(false));
+      const sup = Array.from({ length: ATTIC_H }, (_, y) => Array.from({ length: ATTIC_W }, (_, x) => baseGrid[y][x] === 2));
+      const usedSup = Array.from({ length: ATTIC_H }, () => Array(ATTIC_W).fill(false));
+      const supOwner = Array.from({ length: ATTIC_H }, () => Array(ATTIC_W).fill(null));
+      const placements = [];
+
+      const clearance = (x, y) => {
+        let c = 0;
+        for (let yy = y + 1; yy < ATTIC_H; yy++) {
+          if (baseGrid[yy][x] === 0) c++; else break;
+        }
+        return c;
+      };
+
+      const canPlace = (item, cells, x0, y0) => {
+        if (x0 < 0 || y0 < 0 || x0 + item.w > ATTIC_W || y0 + item.h > ATTIC_H) return false;
+        const isPureWall = cells.every(c => c[2] === 4);
+        for (const [dx, dy, t] of cells) {
+          const rx = x0 + dx, ry = y0 + dy;
+          if (t === 3) {
+            if (!sup[ry][rx] || usedSup[ry][rx]) return false;
+          } else if (t === 1 || t === 2) {
+            if (baseGrid[ry][rx] !== 0 || occ[ry][rx]) return false;
+          } else if (t === 4) {
+            if (baseGrid[ry][rx] !== 0) return false;
+            if (isPureWall && wallOcc[ry][rx]) return false;
+          }
+        }
+        return true;
+      };
+
+      const hasPins = it => it.cells.some(c => c[2] === 3);
+      const hasSup = it => it.cells.some(c => c[2] === 2);
+      const isWall = it => it.cells.every(c => c[2] === 4);
+
+      const ordered = [...itemsList].sort((a, b) => {
+        const wave = it => (hasPins(it) && hasSup(it)) ? 0 : (!hasPins(it) && hasSup(it)) ? 1 : (hasPins(it) ? 2 : 3);
+        const dw = wave(a) - wave(b);
+        if (dw !== 0) return dw;
+        return (b.w * b.h + (b.isRare ? 3 : 0)) - (a.w * a.h + (a.isRare ? 3 : 0));
+      });
+
+      const placedItems = [];
+      for (const item of ordered) {
+        let best = null;
+        let bestScore = -1e9;
+        const orients = getOrientations(item);
+        const itemHasSup = hasSup(item);
+        const itemHasPins = hasPins(item);
+
+        for (let y0 = 0; y0 <= ATTIC_H - item.h; y0++) {
+          for (let x0 = 0; x0 <= ATTIC_W - item.w; x0++) {
+            for (const { cells, flipped } of orients) {
+              if (!canPlace(item, cells, x0, y0)) continue;
+              let minClear = 99;
+              for (const [dx, dy, t] of cells) {
+                if (t === 1 || t === 2) minClear = Math.min(minClear, clearance(x0 + dx, y0 + dy));
+              }
+              if (minClear === 99) minClear = 2;
+
+              let sc = 0;
+              if (isWall(item)) {
+                sc = y0 * 10 - Math.abs(x0 - 8);
+              } else if (!itemHasPins && itemHasSup) {
+                sc = 40 - Math.abs(y0 - 3) * 14 - Math.abs(x0 - 8) * 0.5;
+              } else if (itemHasSup) {
+                sc = -y0 * 18 + Math.min(minClear, 5) * 10 - Math.abs(x0 - 8) * 0.25;
+              } else {
+                sc = (y0 >= 1 ? y0 * 24 : -22) + (6 - Math.min(minClear, 6)) * 5 - (flipped ? 0.2 : 0);
+              }
+              if (sc > bestScore) {
+                bestScore = sc;
+                best = { x0, y0, cells, flipped };
+              }
+            }
+          }
+        }
+
+        if (best) {
+          const deps = new Set();
+          const depNames = [];
+          const pureWall = isWall(item);
+          for (const [dx, dy, t] of best.cells) {
+            const rx = best.x0 + dx, ry = best.y0 + dy;
+            if (t === 3) {
+              usedSup[ry][rx] = true;
+              const owner = supOwner[ry][rx];
+              if (owner) {
+                deps.add(owner.id);
+                if (!depNames.includes(owner.name)) depNames.push(owner.name);
+              }
+            } else if (t === 1 || t === 2) {
+              occ[ry][rx] = true;
+              if (t === 2) {
+                sup[ry][rx] = true;
+                supOwner[ry][rx] = item;
+              }
+            } else if (t === 4 && pureWall) {
+              wallOcc[ry][rx] = true;
+            }
+          }
+          placements.push({
+            item, x0: best.x0, y0: best.y0, cells: best.cells, flipped: best.flipped,
+            deps, restsOn: !itemHasPins ? (pureWall ? 'Wall Background' : 'Floating Sky-Shelf') : (depNames.length ? `On ${depNames[0]}` : 'Attic Floor'),
+            orderNum: placements.length + 1
+          });
+          placedItems.push(item);
+        }
+      }
+
+      placements.forEach((p, idx) => p.orderNum = idx + 1);
+      return { placements, placedItems };
+    }
+
+    function evaluateAttic(placements) {
+      let stim = 0, comf = 0, heal = 0, app = 0;
+      for (const pl of placements) {
+        const s = itemStats(pl.item);
+        stim += s.stim; comf += s.comf; heal += s.heal; app += s.app;
+      }
+      const pHigh = (1 + 0.01 * Math.max(0, stim)) / (2 + 0.01 * Math.max(0, stim));
+      let obj = 0;
+      if (atticGoal === 'breeding') {
+        const comfPen = Math.max(0, 10 - comf) * 35;
+        const healPen = Math.max(0, 8 - heal) * 28;
+        const ms = (stim >= 32 ? 40 : 0) + (stim >= 95 ? 70 : 0);
+        obj = stim * 8 + pHigh * 220 + ms + app * 1.5 - comfPen - healPen;
+      } else if (atticGoal === 'barracks') {
+        obj = comf * 10 + heal * 12 + app * 4 - Math.max(0, 14 - comf) * 25;
+      } else {
+        obj = app * 14 + stim * 2 + comf * 2;
+      }
+      return { stim, comf, heal, app, pHigh, obj };
+    }
+
+    function refreshAttic() {
+      const items = FURNITURE_POOL.filter(it => activeIds.has(it.id));
+      const { placements } = packAttic(items);
+      currentPlacements = placements;
+      if (selectedPlacement) {
+        selectedPlacement = currentPlacements.find(p => p.item.id === selectedPlacement.item.id) || null;
+      }
+      const ev = evaluateAttic(currentPlacements);
+      document.getElementById('atticStim').textContent = ev.stim;
+      document.getElementById('atticComf').textContent = (ev.comf >= 0 ? '+' : '') + ev.comf;
+      document.getElementById('atticHeal').textContent = (ev.heal >= 0 ? '+' : '') + ev.heal;
+      document.getElementById('atticProb').textContent = `${(ev.pHigh * 100).toFixed(1)}%`;
+      document.getElementById('saScoreTxt').textContent = `Objective: ${ev.obj.toFixed(1)} (${currentPlacements.length}/${FURNITURE_POOL.length} packed)`;
+      updateInspector(hoveredPlacement || selectedPlacement);
+      drawAtticCanvas();
+    }
+
+    function updateInspector(pl) {
+      const btn = document.getElementById('toggleRareBtn');
+      if (!pl) {
+        btn.disabled = true;
+        return;
+      }
+      const it = pl.item;
+      const s = itemStats(it);
+      document.getElementById('inspName').textContent = `#${String(pl.orderNum).padStart(2,'0')} ${it.isRare ? '★ ' : ''}${it.name}${pl.flipped ? ' ⇄' : ''}`;
+      document.getElementById('inspMeta').textContent = `${pl.restsOn} • Stim:${s.stim >= 0 ? '+'+s.stim : s.stim}  Comf:${s.comf >= 0 ? '+'+s.comf : s.comf}  Heal:${s.heal >= 0 ? '+'+s.heal : s.heal}  App:${s.app >= 0 ? '+'+s.app : s.app}`;
+      document.getElementById('inspDesc').textContent = it.desc;
+      btn.disabled = !it.canRare;
+      btn.textContent = !it.canRare ? 'Fixed Totem (1×)' : (it.isRare ? '★ Rare Active (2×) — Click to Reset' : '☆ Make Rare (2× Stats)');
+    }
+
+    function drawAtticCanvas() {
+      const W = atticCanvas.width, H = atticCanvas.height;
+      actx.clearRect(0, 0, W, H);
+      atticHitMap.clear();
+
+      const tile = Math.floor(Math.min((W - 44) / ATTIC_W, (H - 36) / ATTIC_H));
+      const ox = Math.floor((W - tile * ATTIC_W) / 2);
+      const oy = Math.floor((H - tile * ATTIC_H) / 2);
+      atticGridMetrics = { ox, oy, tile };
+
+      const activePl = hoveredPlacement || selectedPlacement;
+      const activeId = activePl ? activePl.item.id : null;
+      const parentIds = activePl ? activePl.deps : new Set();
+
+      for (let y = 0; y < ATTIC_H; y++) {
+        for (let x = 0; x < ATTIC_W; x++) {
+          const val = baseGrid[y][x];
+          const px = ox + x * tile;
+          const py = oy + (ATTIC_H - 1 - y) * tile;
+          if (val === 0) {
+            actx.fillStyle = '#24211f';
+            actx.fillRect(px, py, tile, tile);
+            actx.strokeStyle = 'rgba(232,228,223,0.06)';
+            actx.strokeRect(px + 0.5, py + 0.5, tile - 1, tile - 1);
+          } else if (val === 2) {
+            actx.fillStyle = '#4a3a2d';
+            actx.fillRect(px, py, tile, tile);
+            actx.fillStyle = '#705844';
+            actx.fillRect(px, py, tile, 3);
+            actx.beginPath();
+            actx.arc(px + tile / 2, py + tile / 2, 3.2, 0, Math.PI * 2);
+            actx.fillStyle = '#e8dfd5';
+            actx.fill();
+          } else {
+            actx.fillStyle = '#141312';
+            actx.fillRect(px, py, tile, tile);
+          }
+        }
+      }
+
+      for (const pl of currentPlacements) {
+        const bgCells = pl.cells.filter(c => c[2] === 4);
+        if (!bgCells.length) continue;
+        const isAct = pl.item.id === activeId;
+        for (const [dx, dy] of bgCells) {
+          const rx = pl.x0 + dx, ry = pl.y0 + dy;
+          atticHitMap.set(`${rx},${ry}`, pl);
+          const px = ox + rx * tile + 4;
+          const py = oy + (ATTIC_H - 1 - ry) * tile + 4;
+          actx.save();
+          actx.setLineDash([4, 3]);
+          actx.fillStyle = 'rgba(214,140,104,0.12)';
+          actx.fillRect(px, py, tile - 8, tile - 8);
+          actx.strokeStyle = isAct ? '#ffffff' : pl.item.color;
+          actx.lineWidth = isAct ? 2 : 1.2;
+          actx.strokeRect(px, py, tile - 8, tile - 8);
+          actx.restore();
+        }
+      }
+
+      const pad = 3;
+      for (const pl of currentPlacements) {
+        const solid = pl.cells.filter(c => c[2] === 1 || c[2] === 2);
+        if (!solid.length) continue;
+        const isAct = pl.item.id === activeId;
+        const isParent = parentIds.has(pl.item.id);
+        const occSet = new Set(solid.map(([dx, dy]) => `${pl.x0 + dx},${pl.y0 + dy}`));
+
+        for (const [dx, dy, t] of pl.cells) {
+          if (t !== 3) continue;
+          const rx = pl.x0 + dx, ry = pl.y0 + dy;
+          const px = ox + rx * tile, py = oy + (ATTIC_H - 1 - ry) * tile;
+          actx.strokeStyle = '#d9a85b';
+          actx.lineWidth = 2.5;
+          actx.beginPath();
+          actx.moveTo(px + tile / 2 - 4, py - 2);
+          actx.lineTo(px + tile / 2 - 2, py + tile / 2);
+          actx.moveTo(px + tile / 2 + 4, py - 2);
+          actx.lineTo(px + tile / 2 + 2, py + tile / 2);
+          actx.stroke();
+        }
+
+        let sumX = 0, sumY = 0;
+        for (const [dx, dy, t] of solid) {
+          const rx = pl.x0 + dx, ry = pl.y0 + dy;
+          atticHitMap.set(`${rx},${ry}`, pl);
+          const l = occSet.has(`${rx - 1},${ry}`) ? 0 : pad;
+          const r = occSet.has(`${rx + 1},${ry}`) ? 0 : pad;
+          const top = occSet.has(`${rx},${ry + 1}`) ? 0 : pad;
+          const bot = occSet.has(`${rx},${ry - 1}`) ? 0 : pad;
+          const x1 = ox + rx * tile + l;
+          const x2 = ox + (rx + 1) * tile - r;
+          const y1 = oy + (ATTIC_H - 1 - ry) * tile + top;
+          const y2 = oy + (ATTIC_H - ry) * tile - bot;
+          sumX += (x1 + x2) / 2;
+          sumY += (y1 + y2) / 2;
+
+          actx.fillStyle = pl.item.color;
+          actx.fillRect(x1, y1, x2 - x1, y2 - y1);
+
+          if (t === 2) {
+            actx.fillStyle = 'rgba(18,17,16,0.55)';
+            actx.fillRect(x1, y1, x2 - x1, 6);
+            actx.beginPath();
+            actx.arc(ox + rx * tile + tile / 2, y1 + 4, 3.2, 0, Math.PI * 2);
+            actx.fillStyle = '#ffffff';
+            actx.fill();
+            actx.strokeStyle = '#121110';
+            actx.lineWidth = 1;
+            actx.stroke();
+          }
+
+          const strokeCol = isAct ? '#ffffff' : (isParent ? '#00f5d4' : (pl.item.isRare ? '#ffd166' : '#121110'));
+          actx.strokeStyle = strokeCol;
+          actx.lineWidth = (isAct || isParent || pl.item.isRare) ? 2.5 : 1.6;
+          actx.beginPath();
+          if (!occSet.has(`${rx},${ry + 1}`)) { actx.moveTo(x1, y1); actx.lineTo(x2, y1); }
+          if (!occSet.has(`${rx},${ry - 1}`)) { actx.moveTo(x1, y2); actx.lineTo(x2, y2); }
+          if (!occSet.has(`${rx - 1},${ry}`)) { actx.moveTo(x1, y1); actx.lineTo(x1, y2); }
+          if (!occSet.has(`${rx + 1},${ry}`)) { actx.moveTo(x2, y1); actx.lineTo(x2, y2); }
+          actx.stroke();
+        }
+
+        const cx = sumX / solid.length, cy = sumY / solid.length;
+        const tag = `#${pl.orderNum}${pl.item.isRare ? '★' : ''}`;
+        actx.fillStyle = 'rgba(18,17,16,0.82)';
+        actx.fillRect(cx - 15, cy - 8, 30, 16);
+        actx.fillStyle = pl.item.isRare ? '#ffd166' : '#f2ece4';
+        actx.font = 'bold 10px "JetBrains Mono", monospace';
+        actx.textAlign = 'center';
+        actx.textBaseline = 'middle';
+        actx.fillText(tag, cx, cy + 0.5);
+      }
+    }
+
+    function hitTestAttic(e) {
+      const rect = atticCanvas.getBoundingClientRect();
+      const scaleX = atticCanvas.width / rect.width;
+      const scaleY = atticCanvas.height / rect.height;
+      const mx = (e.clientX - rect.left) * scaleX;
+      const my = (e.clientY - rect.top) * scaleY;
+      const gx = Math.floor((mx - atticGridMetrics.ox) / atticGridMetrics.tile);
+      const gy = ATTIC_H - 1 - Math.floor((my - atticGridMetrics.oy) / atticGridMetrics.tile);
+      return atticHitMap.get(`${gx},${gy}`) || null;
+    }
+
+    atticCanvas.addEventListener('mousemove', (e) => {
+      const hit = hitTestAttic(e);
+      if (hit !== hoveredPlacement) {
+        hoveredPlacement = hit;
+        updateInspector(hoveredPlacement || selectedPlacement);
+        drawAtticCanvas();
+      }
+    });
+
+    atticCanvas.addEventListener('mouseleave', () => {
+      hoveredPlacement = null;
+      updateInspector(selectedPlacement);
+      drawAtticCanvas();
+    });
+
+    atticCanvas.addEventListener('click', (e) => {
+      const hit = hitTestAttic(e);
+      selectedPlacement = hit;
+      updateInspector(selectedPlacement);
+      drawAtticCanvas();
+    });
+
+    document.getElementById('toggleRareBtn').addEventListener('click', () => {
+      if (!selectedPlacement || !selectedPlacement.item.canRare) return;
+      selectedPlacement.item.isRare = !selectedPlacement.item.isRare;
+      refreshAttic();
+    });
+
+    document.getElementById('syncToGeneticsBtn').addEventListener('click', () => {
+      const ev = evaluateAttic(currentPlacements);
+      stimSlider.value = Math.min(220, Math.max(0, ev.stim));
+      updateGenetics();
+      document.getElementById('genetics-lab').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    document.querySelectorAll('[data-goal]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-goal]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        atticGoal = btn.getAttribute('data-goal');
+        refreshAttic();
+      });
+    });
+
+    document.getElementById('shuffleAtticBtn').addEventListener('click', () => {
+      if (saTimer) { clearInterval(saTimer); saTimer = null; }
+      const shuffled = [...FURNITURE_POOL].sort(() => Math.random() - 0.5).slice(0, 9);
+      activeIds = new Set(shuffled.map(i => i.id));
+      document.getElementById('saStepTxt').textContent = 'Solver: Naive Shuffled Start';
+      refreshAttic();
+    });
+
+    document.getElementById('runSaBtn').addEventListener('click', () => {
+      if (saTimer) { clearInterval(saTimer); saTimer = null; }
+      let step = 0;
+      const maxSteps = 45;
+      let temp = 42.0;
+
+      saTimer = setInterval(() => {
+        step++;
+        temp *= 0.93;
+        const curItems = FURNITURE_POOL.filter(i => activeIds.has(i.id));
+        const curEv = evaluateAttic(packAttic(curItems).placements);
+
+        for (let t = 0; t < 3; t++) {
+          const candSet = new Set(activeIds);
+          const outPool = FURNITURE_POOL.filter(i => !candSet.has(i.id));
+          const inPool = FURNITURE_POOL.filter(i => candSet.has(i.id));
+          const roll = Math.random();
+
+          if (outPool.length && roll < 0.45) {
+            candSet.add(outPool[Math.floor(Math.random() * outPool.length)].id);
+          } else if (outPool.length && inPool.length && roll < 0.85) {
+            candSet.delete(inPool[Math.floor(Math.random() * inPool.length)].id);
+            candSet.add(outPool[Math.floor(Math.random() * outPool.length)].id);
+          } else if (inPool.length > 4) {
+            candSet.delete(inPool[Math.floor(Math.random() * inPool.length)].id);
+          }
+
+          const candItems = FURNITURE_POOL.filter(i => candSet.has(i.id));
+          const packed = packAttic(candItems);
+          if (packed.placedItems.length !== candItems.length) continue;
+          const newEv = evaluateAttic(packed.placements);
+          const delta = newEv.obj - curEv.obj;
+          if (delta > 0 || Math.random() < Math.exp(delta / Math.max(0.5, temp))) {
+            activeIds = candSet;
+            break;
+          }
+        }
+
+        document.getElementById('saStepTxt').textContent = step < maxSteps
+          ? `Annealing Step ${step}/${maxSteps} • T = ${temp.toFixed(1)}`
+          : `Converged ✔ (45 SA Passes)`;
+        refreshAttic();
+
+        if (step >= maxSteps) {
+          clearInterval(saTimer);
+          saTimer = null;
+        }
+      }, 65);
+    });
+
+    // =========================================================================
+    // 3. INTERACTIVE DEMO 2 — WRIGHT'S COI & MONTE CARLO GENETICS LAB
+    // =========================================================================
+    const CAT_ROSTER = [
+      { id: 1, name: 'Mochi',   lineage: 'Founder (Gen 0)',       parents: [null, null], skills: ['Brainstorm', 'Double Head'],
+        stats: { STR: 7, DEX: 5, CON: 7, INT: 5, SPD: 5, LCK: 6, CHA: 3 } },
+      { id: 2, name: 'Bramble', lineage: 'Founder (Gen 0)',       parents: [null, null], skills: ['Copycat', 'Cleanse'],
+        stats: { STR: 5, DEX: 7, CON: 5, INT: 7, SPD: 7, LCK: 5, CHA: 3 } },
+      { id: 3, name: 'Cinder',  lineage: 'Mochi × Bramble (G1)',  parents: [1, 2],       skills: ['Brainstorm', 'Godspeed'],
+        stats: { STR: 7, DEX: 7, CON: 6, INT: 6, SPD: 7, LCK: 5, CHA: 4 } },
+      { id: 4, name: 'Pebble',  lineage: 'Mochi × Bramble (G1)',  parents: [1, 2],       skills: ['Copycat', 'Living Rocks'],
+        stats: { STR: 6, DEX: 7, CON: 7, INT: 7, SPD: 6, LCK: 6, CHA: 4 } },
+      { id: 5, name: 'Vesper',  lineage: 'Cinder × Stray (G2)',   parents: [3, null],    skills: ['Skill Share+', 'Schrödinger'],
+        stats: { STR: 7, DEX: 6, CON: 7, INT: 7, SPD: 6, LCK: 7, CHA: 2 } },
+      { id: 6, name: 'Barnaby', lineage: 'High-CHA Trap (Gen 0)', parents: [null, null], skills: ['Charming (CHA Drift!)'],
+        stats: { STR: 4, DEX: 4, CON: 5, INT: 4, SPD: 4, LCK: 5, CHA: 7 } }
+    ];
+    const catById = new Map(CAT_ROSTER.map(c => [c.id, c]));
+    const STAT_KEYS = ['STR', 'DEX', 'CON', 'INT', 'SPD', 'LCK', 'CHA'];
+
+    function generation(id) {
+      if (!id || !catById.has(id)) return 0;
+      const [p1, p2] = catById.get(id).parents;
+      return 1 + Math.max(generation(p1), generation(p2));
+    }
+
+    function kinship(a, b) {
+      if (!a || !b || !catById.has(a) || !catById.has(b)) return 0;
+      if (a === b) {
+        const [p1, p2] = catById.get(a).parents;
+        return 0.5 * (1 + kinship(p1, p2));
+      }
+      if (generation(a) < generation(b)) [a, b] = [b, a];
+      const [p1, p2] = catById.get(a).parents;
+      if (!p1 && !p2) return 0;
+      return 0.5 * (kinship(p1, b) + kinship(p2, b));
+    }
+
+    const parentASel = document.getElementById('parentASelect');
+    const parentBSel = document.getElementById('parentBSelect');
+    const stimSlider = document.getElementById('stimSlider');
+    const curveCanvas = document.getElementById('curveCanvas');
+    const cctx = curveCanvas.getContext('2d');
+
+    CAT_ROSTER.forEach(cat => {
+      parentASel.add(new Option(`${cat.name} — ${cat.lineage}`, cat.id));
+      parentBSel.add(new Option(`${cat.name} — ${cat.lineage}`, cat.id));
+    });
+    parentASel.value = '1';
+    parentBSel.value = '2';
+
+    function renderCatMiniCard(el, cat) {
+      const combatSum = STAT_KEYS.slice(0, 6).reduce((acc, k) => acc + cat.stats[k], 0);
+      const bars = STAT_KEYS.map(k => {
+        const v = cat.stats[k];
+        const cls = k === 'CHA' ? 'cha' : (v >= 7 ? 'seven' : '');
+        return `
+          <div class="stat-bar-row">
+            <span style="color:${k === 'CHA' ? 'var(--rose)' : 'var(--text-muted)'};">${k}</span>
+            <div class="stat-bar-track"><div class="stat-bar-fill ${cls}" style="width:${(v / 7) * 100}%;"></div></div>
+            <span style="text-align:right; color:${v >= 7 && k !== 'CHA' ? 'var(--gold)' : 'var(--text)'};">${v}</span>
+          </div>`;
+      }).join('');
+      el.innerHTML = `
+        <div class="cat-mini-name">${cat.name}</div>
+        <div class="cat-mini-sub">${cat.lineage} • Combat Sum: ${combatSum}</div>
+        ${bars}
+        <div style="margin-top:8px; font-family:var(--font-mono); font-size:0.7rem; color:var(--clay);">${cat.skills.join(' • ')}</div>
+      `;
+    }
+
+    function computeGeneticsState() {
+      const a = catById.get(Number(parentASel.value));
+      const b = catById.get(Number(parentBSel.value));
+      const rawStim = Number(stimSlider.value);
+      const coi = a.id === b.id ? 1.0 : kinship(a.id, b.id);
+      const effStim = Math.max(0, rawStim * Math.max(0.25, 1.0 - coi * 3.5));
+      const pHigh = (1 + 0.01 * effStim) / (2 + 0.01 * effStim);
+      const pSp1 = Math.min(1, 0.20 + 0.025 * effStim);
+      const pPas = Math.min(1, 0.05 + 0.01 * effStim);
+      const defectChance = coi >= 0.05 ? Math.min(0.65, coi * 1.5) : 0.0;
+
+      let expSum = 0;
+      for (const k of STAT_KEYS.slice(0, 6)) {
+        const hi = Math.max(a.stats[k], b.stats[k]);
+        const lo = Math.min(a.stats[k], b.stats[k]);
+        expSum += pHigh * hi + (1 - pHigh) * lo;
+      }
+      return { a, b, rawStim, coi, effStim, pHigh, pSp1, pPas, defectChance, expSum };
+    }
+
+    function drawSciresMCurve(st) {
+      const W = curveCanvas.width, H = curveCanvas.height;
+      cctx.clearRect(0, 0, W, H);
+      const padL = 44, padR = 18, padT = 18, padB = 28;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+
+      const xFor = s => padL + (s / 220) * plotW;
+      const yFor = p => padT + (1 - (p - 0.5) / 0.35) * plotH;
+
+      cctx.strokeStyle = 'rgba(232,228,223,0.08)';
+      cctx.lineWidth = 1;
+      for (const p of [0.5, 0.6, 0.7, 0.8]) {
+        const y = yFor(p);
+        cctx.beginPath(); cctx.moveTo(padL, y); cctx.lineTo(W - padR, y); cctx.stroke();
+        cctx.fillStyle = '#9e9890';
+        cctx.font = '10px "JetBrains Mono", monospace';
+        cctx.textAlign = 'right';
+        cctx.fillText(`${Math.round(p * 100)}%`, padL - 6, y + 3);
+      }
+
+      for (const [m, lbl] of [[32, '32'], [95, '95'], [196, '196']]) {
+        const x = xFor(m);
+        cctx.save();
+        cctx.setLineDash([3, 3]);
+        cctx.strokeStyle = 'rgba(214,140,104,0.32)';
+        cctx.beginPath(); cctx.moveTo(x, padT); cctx.lineTo(x, H - padB); cctx.stroke();
+        cctx.restore();
+        cctx.fillStyle = '#d68c68';
+        cctx.textAlign = 'center';
+        cctx.fillText(lbl, x, H - 10);
+      }
+
+      cctx.beginPath();
+      for (let s = 0; s <= 220; s += 2) {
+        const p = (1 + 0.01 * s) / (2 + 0.01 * s);
+        if (s === 0) cctx.moveTo(xFor(s), yFor(p));
+        else cctx.lineTo(xFor(s), yFor(p));
+      }
+      cctx.strokeStyle = '#e07a52';
+      cctx.lineWidth = 2.2;
+      cctx.stroke();
+
+      if (st.coi > 0) {
+        const rawP = (1 + 0.01 * st.rawStim) / (2 + 0.01 * st.rawStim);
+        cctx.beginPath();
+        cctx.moveTo(xFor(st.rawStim), yFor(rawP));
+        cctx.lineTo(xFor(st.effStim), yFor(st.pHigh));
+        cctx.strokeStyle = '#c77b8b';
+        cctx.lineWidth = 2;
+        cctx.stroke();
+
+        cctx.beginPath();
+        cctx.arc(xFor(st.rawStim), yFor(rawP), 4.5, 0, Math.PI * 2);
+        cctx.fillStyle = 'rgba(232,228,223,0.4)';
+        cctx.fill();
+      }
+
+      cctx.beginPath();
+      cctx.arc(xFor(st.effStim), yFor(st.pHigh), 6, 0, Math.PI * 2);
+      cctx.fillStyle = st.coi > 0.1 ? '#c77b8b' : '#d9a85b';
+      cctx.fill();
+      cctx.strokeStyle = '#121110';
+      cctx.lineWidth = 2;
+      cctx.stroke();
+    }
+
+    function updateGenetics() {
+      const st = computeGeneticsState();
+      renderCatMiniCard(document.getElementById('cardA'), st.a);
+      renderCatMiniCard(document.getElementById('cardB'), st.b);
+
+      document.getElementById('stimReadout').textContent =
+        `Raw: ${st.rawStim} • Effective: ${st.effStim.toFixed(0)}${st.coi > 0 ? ' (COI Penalized)' : ''}`;
+
+      const banner = document.getElementById('coiBanner');
+      const coiValEl = document.getElementById('coiValue');
+      const coiMsgEl = document.getElementById('coiMessage');
+      coiValEl.textContent = `${(st.coi * 100).toFixed(1)}%`;
+
+      banner.className = 'coi-banner';
+      if (st.a.id === st.b.id) {
+        banner.classList.add('danger');
+        coiMsgEl.textContent = 'Invalid pair: select two different cats.';
+      } else if (st.coi > 0.10) {
+        banner.classList.add('danger');
+        coiMsgEl.textContent = `Blocked by COI ≤ 10% guard! Effective Stim cut to ${st.effStim.toFixed(0)} and defect risk jumps to ${(st.defectChance * 100).toFixed(0)}%.`;
+      } else if (st.coi > 0) {
+        banner.classList.add('warn');
+        coiMsgEl.textContent = `Mild shared ancestry — moderate Stim attenuation (${(st.defectChance * 100).toFixed(0)}% defect risk).`;
+      } else if (st.a.id === 6 || st.b.id === 6) {
+        banner.classList.add('warn');
+        coiMsgEl.textContent = '0% COI, but Barnaby has CHA 7 & weak combat stats—penalized by CHA=0.20 anti-drift weighting!';
+      } else {
+        banner.classList.add('safe');
+        coiMsgEl.textContent = 'Optimal 0% COI outcross — full room Stimulation preserved with complementary 7-stat synergy.';
+      }
+
+      document.getElementById('genProb').textContent = `${(st.pHigh * 100).toFixed(1)}%`;
+      document.getElementById('genExpSum').textContent = st.expSum.toFixed(1);
+      document.getElementById('genSkills').textContent = `${Math.round(st.pSp1 * 100)}% / ${Math.round(st.pPas * 100)}%`;
+      drawSciresMCurve(st);
+    }
+
+    document.getElementById('simKittensBtn').addEventListener('click', () => {
+      const st = computeGeneticsState();
+      if (st.a.id === st.b.id) {
+        document.getElementById('simOutput').textContent = 'Select two distinct cats to simulate offspring.';
+        return;
+      }
+      let sumTotal = 0, superKittens = 0, defects = 0, bestSum = 0;
+      for (let i = 0; i < 100; i++) {
+        let kSum = 0, sevens = 0;
+        for (const k of STAT_KEYS.slice(0, 6)) {
+          const hi = Math.max(st.a.stats[k], st.b.stats[k]);
+          const lo = Math.min(st.a.stats[k], st.b.stats[k]);
+          const val = Math.random() < st.pHigh ? hi : lo;
+          kSum += val;
+          if (val >= 7) sevens++;
+        }
+        sumTotal += kSum;
+        if (kSum > bestSum) bestSum = kSum;
+        if (sevens >= 4) superKittens++;
+        if (Math.random() < st.defectChance) defects++;
+      }
+      document.getElementById('simOutput').innerHTML =
+        `<strong style="color:var(--text);">100-Kitten Monte Carlo Result (${st.a.name} × ${st.b.name}):</strong><br>` +
+        `• Mean Combat Stat Sum: <span style="color:var(--sage);">${(sumTotal / 100).toFixed(2)}</span> (Best Kitten: <span style="color:var(--gold);">${bestSum}/42</span>)<br>` +
+        `• Elite Offspring (≥ 4 stats at 7): <span style="color:var(--gold);">${superKittens} / 100</span><br>` +
+        `• Inbreeding Birth Defects Rolled: <span style="color:${defects > 0 ? 'var(--rose)' : 'var(--sage)'};">${defects} / 100</span>`;
+    });
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.getAttribute('data-preset');
+        if (p === 'optimal') { parentASel.value = '1'; parentBSel.value = '2'; stimSlider.value = '95'; }
+        if (p === 'inbred')  { parentASel.value = '3'; parentBSel.value = '4'; stimSlider.value = '95'; }
+        if (p === 'drift')   { parentASel.value = '1'; parentBSel.value = '6'; stimSlider.value = '65'; }
+        updateGenetics();
+      });
+    });
+
+    parentASel.addEventListener('change', updateGenetics);
+    parentBSel.addEventListener('change', updateGenetics);
+    stimSlider.addEventListener('input', updateGenetics);
+
+    // Initial Renders
+    refreshAttic();
+    updateGenetics();
+  </script>
+</body>
+</html>
