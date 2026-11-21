@@ -1023,28 +1023,40 @@
   <main>
     <!-- HERO DOSSIER -->
     <section class="dossier-hero">
-      <!-- Abstract Wave Contour Decal (Matching index.html) -->
+      <!-- Abstract Sloped Attic Roof Truss & Drafting Rays -->
       <svg class="bg-decal" viewBox="0 0 1440 700" preserveAspectRatio="none">
-        <path fill="none" stroke="url(#mewHeroGrad)" stroke-width="1.5" d="M0,330 C340,140 700,510 1060,210 C1240,70 1370,250 1440,300" />
-        <path fill="none" stroke="rgba(224,122,82,0.24)" stroke-width="1.2" d="M0,380 C340,190 700,560 1060,260 C1240,120 1370,300 1440,350" />
-        <path fill="none" stroke="rgba(214,140,104,0.16)" stroke-width="1" d="M0,430 C340,240 700,610 1060,310 C1240,170 1370,350 1440,400" />
-        <path fill="none" stroke="rgba(194,94,56,0.11)" stroke-width="1" d="M0,480 C340,290 700,660 1060,360 C1240,220 1370,400 1440,450" />
         <defs>
-          <linearGradient id="mewHeroGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#c25e38" stop-opacity="0.15"/>
-            <stop offset="50%" stop-color="#e07a52" stop-opacity="0.72"/>
-            <stop offset="100%" stop-color="#c25e38" stop-opacity="0.15"/>
+          <linearGradient id="trussFade" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#e07a52" stop-opacity="0.05"/>
+            <stop offset="55%" stop-color="#e07a52" stop-opacity="0.55"/>
+            <stop offset="100%" stop-color="#c25e38" stop-opacity="0.08"/>
           </linearGradient>
         </defs>
+        <!-- Oversized architectural roof pitch lines -->
+        <polyline fill="none" stroke="url(#trussFade)" stroke-width="1.3" points="-40,560 720,75 1480,560" />
+        <polyline fill="none" stroke="rgba(214,140,104,0.22)" stroke-width="1" stroke-dasharray="6 8" points="40,610 720,145 1400,610" />
+        <line x1="720" y1="75" x2="720" y2="640" stroke="rgba(224,122,82,0.14)" stroke-width="1" stroke-dasharray="3 7" />
+        <!-- Abstract horizontal tie-beams & anchor nodes -->
+        <line x1="260" y1="365" x2="1180" y2="365" stroke="rgba(214,140,104,0.13)" stroke-width="0.9" />
+        <line x1="420" y1="265" x2="1020" y2="265" stroke="rgba(214,140,104,0.11)" stroke-width="0.9" />
+        <circle cx="720" cy="75" r="3.5" fill="#e07a52" opacity="0.65" />
+        <circle cx="420" cy="265" r="2.5" fill="#d68c68" opacity="0.5" />
+        <circle cx="1020" cy="265" r="2.5" fill="#d68c68" opacity="0.5" />
+        <circle cx="260" cy="365" r="2.5" fill="#c25e38" opacity="0.45" />
+        <circle cx="1180" cy="365" r="2.5" fill="#c25e38" opacity="0.45" />
       </svg>
 
-      <!-- Subtle Drafting Reticle (Upper Right Negative Space, Matching index.html) -->
-      <div class="geo-accent" style="position: absolute; top: 112px; right: 52px; opacity: 0.32;">
-        <svg width="68" height="68" viewBox="0 0 68 68" fill="none">
-          <circle cx="34" cy="34" r="28" stroke="var(--brick-light)" stroke-width="0.8" stroke-dasharray="3 3"/>
-          <circle cx="34" cy="34" r="14" stroke="var(--clay)" stroke-width="0.8"/>
-          <line x1="34" y1="0" x2="34" y2="68" stroke="var(--brick)" stroke-width="0.75"/>
-          <line x1="0" y1="34" x2="68" y2="34" stroke="var(--brick)" stroke-width="0.75"/>
+      <!-- Abstract Pedigree-DAG Corner Emblem (Upper Right) -->
+      <div class="geo-accent" style="position: absolute; top: 112px; right: 54px; opacity: 0.36;">
+        <svg width="78" height="72" viewBox="0 0 78 72" fill="none">
+          <line x1="12" y1="14" x2="38" y2="34" stroke="var(--clay)" stroke-width="0.9" />
+          <line x1="66" y1="14" x2="38" y2="34" stroke="var(--clay)" stroke-width="0.9" />
+          <line x1="12" y1="14" x2="66" y2="14" stroke="var(--brick)" stroke-width="0.7" stroke-dasharray="2 3" />
+          <line x1="38" y1="34" x2="38" y2="60" stroke="var(--brick-light)" stroke-width="1" />
+          <polygon points="38,27 45,34 38,41 31,34" stroke="var(--brick-light)" stroke-width="0.9" fill="rgba(194,94,56,0.12)" />
+          <circle cx="12" cy="14" r="3" stroke="var(--clay)" stroke-width="1" />
+          <circle cx="66" cy="14" r="3" stroke="var(--clay)" stroke-width="1" />
+          <circle cx="38" cy="60" r="2.6" fill="var(--brick-light)" />
         </svg>
       </div>
 
@@ -1058,7 +1070,7 @@
               Coupling <em>Genetics</em> &amp; <em>2D Spatial Packing</em> in Mewgenics.
             </h1>
             <p class="hero-summary">
-              <em>Mewgenics</em> is a tactical roguelike where you breed generations of cats inside a customizable house. Beneath its quirky surface sit two hard computer science problems—<strong>pedigree optimization</strong> and <strong>gravity-constrained 2D bin packing</strong>—that directly depend on one another. This mod solves both in a single closed loop, with zero cheats or RNG tampering.
+              <em>Mewgenics</em>  is a tactical roguelike where you breed generations of cats inside a customizable house. Beneath its quirky surface sit two hard computer science problems—<strong>pedigree optimization</strong> and <strong>gravity-constrained 2D bin packing</strong>—that directly depend on one another. This mod solves both in a single closed loop, with zero cheats or RNG tampering.
             </p>
             <div class="hero-actions">
               <a href="https://github.com/Dark-Maagic/Mewgenics-Autopilot" target="_blank" rel="noopener" class="btn btn-primary">View Source on GitHub ↗</a>
@@ -1117,18 +1129,23 @@
 
     <!-- 01 / THE CLOSED-LOOP IDEA -->
     <section id="problem">
-      <!-- Abstract Flowing Background Decal -->
-      <svg class="bg-decal" viewBox="0 0 1440 500" preserveAspectRatio="none">
-        <path fill="none" stroke="rgba(224,122,82,0.22)" stroke-width="1.5" d="M-100,110 C280,440 660,40 1090,390 C1300,530 1500,190 1600,140" />
-        <path fill="none" stroke="rgba(214,140,104,0.15)" stroke-width="1.2" d="M-100,160 C280,490 660,90 1090,440 C1300,580 1500,240 1600,190" />
-        <path fill="none" stroke="rgba(194,94,56,0.1)" stroke-width="1" d="M-100,210 C280,540 660,140 1090,490 C1300,630 1500,290 1600,240" />
+      <!-- Abstract Closed-Loop Feedback Orbits -->
+      <svg class="bg-decal" viewBox="0 0 1440 520" preserveAspectRatio="none">
+        <ellipse cx="720" cy="285" rx="640" ry="150" fill="none" stroke="rgba(224,122,82,0.2)" stroke-width="1.2" transform="rotate(-4 720 285)" />
+        <ellipse cx="720" cy="285" rx="540" ry="118" fill="none" stroke="rgba(214,140,104,0.15)" stroke-width="1" stroke-dasharray="5 9" transform="rotate(3 720 285)" />
+        <ellipse cx="720" cy="285" rx="410" ry="82" fill="none" stroke="rgba(194,94,56,0.12)" stroke-width="0.9" />
+        <!-- Orbital phase nodes -->
+        <circle cx="184" cy="252" r="3" fill="#e07a52" opacity="0.55" />
+        <circle cx="1256" cy="316" r="3" fill="#e07a52" opacity="0.55" />
+        <circle cx="720" cy="135" r="2.5" fill="#d68c68" opacity="0.45" />
+        <circle cx="720" cy="435" r="2.5" fill="#d68c68" opacity="0.45" />
       </svg>
 
       <div class="container">
         <span class="section-label">01 / Why This Problem Is Interesting</span>
         <h2 class="section-heading">Why you can't solve the cats without solving the house.</h2>
         <p class="lead">
-          In most games, base building and character progression are separate checklists. In <em>Mewgenics</em>, the furniture packed inside a room literally rewrites the probability distribution of every kitten born there—while the cats living in each room change how much Comfort, Health, and Mutation that room requires.
+          For many <em>Mewgenics</em>, furniture placement and breeding progression are separate checklists. This, however, can often lead to counterproductive solutions, where a furniture setup and a breeding setup that would in isolation be optimal actually end up working against each other. The <em>Mewgenics</em> Autopilot algorithm works to solve this issue, optimizing users's game files by ensuring the synergy of the two separate elements. 
         </p>
 
         <div class="loop-grid">
@@ -1166,11 +1183,25 @@
 
     <!-- 02 / INTERACTIVE DEMO 1: 2D SLOPED ATTIC SOLVER -->
     <section id="spatial-lab">
-      <!-- Abstract Flowing Background Decal -->
+      <!-- Abstract Deconstructed Polyomino Wireframes & Registration Ticks -->
       <svg class="bg-decal" viewBox="0 0 1440 650" preserveAspectRatio="none">
-        <path fill="none" stroke="rgba(224,122,82,0.19)" stroke-width="1.4" d="M0,490 C320,210 640,590 960,240 C1160,40 1330,360 1440,210" />
-        <path fill="none" stroke="rgba(214,140,104,0.13)" stroke-width="1" d="M0,540 C320,260 640,640 960,290 C1160,90 1330,410 1440,260" />
-        <path fill="none" stroke="rgba(194,94,56,0.09)" stroke-width="1" d="M0,590 C320,310 640,690 960,340 C1160,140 1330,460 1440,310" />
+        <!-- Floating L-polyomino blueprint (upper right margin) -->
+        <g stroke="rgba(224,122,82,0.22)" stroke-width="1" fill="none">
+          <path d="M1140,60 H1210 V130 H1280 V200 H1140 Z" />
+          <line x1="1140" y1="130" x2="1210" y2="130" stroke-dasharray="3 4" />
+          <line x1="1210" y1="130" x2="1210" y2="200" stroke-dasharray="3 4" />
+          <circle cx="1175" cy="60" r="2.5" fill="#d68c68" />
+          <circle cx="1245" cy="130" r="2.5" fill="#d68c68" />
+        </g>
+        <!-- Floating T-polyomino blueprint (lower left margin) -->
+        <g stroke="rgba(214,140,104,0.18)" stroke-width="1" fill="none">
+          <path d="M55,460 H235 V520 H175 V580 H115 V520 H55 Z" />
+          <line x1="115" y1="460" x2="115" y2="520" stroke-dasharray="3 4" />
+          <line x1="175" y1="460" x2="175" y2="520" stroke-dasharray="3 4" />
+        </g>
+        <!-- Diagonal alignment projection hairlines -->
+        <line x1="0" y1="150" x2="1440" y2="510" stroke="rgba(194,94,56,0.12)" stroke-width="0.9" stroke-dasharray="4 10" />
+        <line x1="1140" y1="200" x2="1010" y2="330" stroke="rgba(224,122,82,0.14)" stroke-width="0.8" stroke-dasharray="2 5" />
       </svg>
 
       <div class="container">
@@ -1249,11 +1280,25 @@
 
     <!-- 03 / INTERACTIVE DEMO 2: GENETICS, COI & MONTE CARLO LAB -->
     <section id="genetics-lab">
-      <!-- Abstract Flowing Background Decal -->
+      <!-- Abstract Genetic Crossover Strands & Base-Pair Rungs -->
       <svg class="bg-decal" viewBox="0 0 1440 600" preserveAspectRatio="none">
-        <path fill="none" stroke="rgba(224,122,82,0.22)" stroke-width="1.4" d="M0,220 C300,410 640,90 1000,340 C1210,460 1370,190 1440,250" />
-        <path fill="none" stroke="rgba(214,140,104,0.15)" stroke-width="1.1" d="M0,270 C300,460 640,140 1000,390 C1210,510 1370,240 1440,300" />
-        <path fill="none" stroke="rgba(194,94,56,0.10)" stroke-width="1" d="M0,320 C300,510 640,190 1000,440 C1210,560 1370,290 1440,350" />
+        <!-- Twin counter-phase strands -->
+        <path fill="none" stroke="rgba(224,122,82,0.24)" stroke-width="1.3" d="M0,130 C240,130 360,470 600,470 C840,470 960,130 1200,130 C1320,130 1380,220 1440,290" />
+        <path fill="none" stroke="rgba(214,140,104,0.2)" stroke-width="1.2" stroke-dasharray="5 5" d="M0,470 C240,470 360,130 600,130 C840,130 960,470 1200,470 C1320,470 1380,380 1440,310" />
+        <!-- Sparse vertical kinship rungs & crossover nodes -->
+        <g stroke="rgba(194,94,56,0.15)" stroke-width="0.9">
+          <line x1="120" y1="150" x2="120" y2="450" />
+          <line x1="210" y1="205" x2="210" y2="395" />
+          <line x1="480" y1="205" x2="480" y2="395" />
+          <line x1="600" y1="130" x2="600" y2="470" />
+          <line x1="720" y1="205" x2="720" y2="395" />
+          <line x1="1080" y1="205" x2="1080" y2="395" />
+          <line x1="1200" y1="130" x2="1200" y2="470" />
+        </g>
+        <circle cx="300" cy="300" r="3.5" fill="#e07a52" opacity="0.55" />
+        <circle cx="900" cy="300" r="3.5" fill="#e07a52" opacity="0.55" />
+        <circle cx="600" cy="130" r="2.5" fill="#d68c68" opacity="0.5" />
+        <circle cx="600" cy="470" r="2.5" fill="#d68c68" opacity="0.5" />
       </svg>
 
       <div class="container">
@@ -1348,24 +1393,40 @@
 
     <!-- 04 / SYSTEMS & ALGORITHMIC ARCHITECTURE -->
     <section id="architecture">
-      <!-- Abstract Flowing Background Decal -->
+      <!-- Abstract Simulated Annealing Energy-Landscape Topographic Isobars -->
       <svg class="bg-decal" viewBox="0 0 1440 540" preserveAspectRatio="none">
-        <path fill="none" stroke="rgba(224,122,82,0.2)" stroke-width="1.4" d="M0,410 C340,150 680,480 1040,180 C1230,30 1360,290 1440,220" />
-        <path fill="none" stroke="rgba(214,140,104,0.14)" stroke-width="1.1" d="M0,460 C340,200 680,530 1040,230 C1230,80 1360,340 1440,270" />
+        <!-- Global minimum contour rings (right) -->
+        <g fill="none" stroke="rgba(224,122,82,0.18)" stroke-width="1">
+          <ellipse cx="1180" cy="290" rx="290" ry="175" transform="rotate(-10 1180 290)" />
+          <ellipse cx="1180" cy="290" rx="215" ry="125" stroke-dasharray="6 6" transform="rotate(-10 1180 290)" />
+          <ellipse cx="1180" cy="290" rx="135" ry="76" transform="rotate(-10 1180 290)" />
+          <ellipse cx="1180" cy="290" rx="58" ry="32" stroke="rgba(224,122,82,0.34)" transform="rotate(-10 1180 290)" />
+        </g>
+        <!-- Local minimum contour rings (left) -->
+        <g fill="none" stroke="rgba(214,140,104,0.14)" stroke-width="0.9">
+          <ellipse cx="220" cy="180" rx="220" ry="120" transform="rotate(12 220 180)" />
+          <ellipse cx="220" cy="180" rx="135" ry="70" stroke-dasharray="4 6" transform="rotate(12 220 180)" />
+        </g>
+        <!-- Annealing jump trajectory escaping local minimum -> global optimum -->
+        <path fill="none" stroke="rgba(224,122,82,0.3)" stroke-width="1.1" stroke-dasharray="3 4" d="M220,180 Q680,420 1180,290" />
+        <circle cx="220" cy="180" r="3" fill="#d68c68" opacity="0.55" />
+        <circle cx="1180" cy="290" r="4" fill="#e07a52" opacity="0.7" />
       </svg>
 
-      <!-- Subtle Secondary Architectural Crosshair Accent -->
-      <div class="geo-accent" style="position: absolute; bottom: 42px; right: 48px; opacity: 0.24;">
-        <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
-          <rect x="8" y="8" width="40" height="40" stroke="var(--clay)" stroke-width="0.8" stroke-dasharray="3 3" transform="rotate(45 28 28)"/>
-          <circle cx="28" cy="28" r="10" stroke="var(--brick-light)" stroke-width="0.8"/>
-          <circle cx="28" cy="28" r="2" fill="var(--clay)"/>
+      <!-- Abstract Stacked-Polyomino Corner Stamp (Bottom Right) -->
+      <div class="geo-accent" style="position: absolute; bottom: 38px; right: 48px; opacity: 0.28;">
+        <svg width="64" height="52" viewBox="0 0 64 52" fill="none">
+          <rect x="6" y="32" width="24" height="14" stroke="var(--clay)" stroke-width="0.9" />
+          <rect x="34" y="32" width="24" height="14" stroke="var(--clay)" stroke-width="0.9" />
+          <rect x="18" y="14" width="28" height="14" stroke="var(--brick-light)" stroke-width="0.9" stroke-dasharray="3 2" />
+          <circle cx="18" cy="32" r="1.8" fill="var(--brick-light)" />
+          <circle cx="46" cy="32" r="1.8" fill="var(--brick-light)" />
         </svg>
       </div>
 
       <div class="container">
         <span class="section-label">04 / Under The Hood</span>
-        <h2 class="section-heading">Four engineering challenges that made it work.</h2>
+        <h2 class="section-heading">Four engineering solutions that made it work.</h2>
         <p class="lead">
           Building a companion optimizer for a live C++ game engine meant treating the game as an untrusted black box—parsing its binary formats safely, modeling its exact math, and coordinating with existing in-game mods. Full source and installation instructions live in the <a href="https://github.com/Dark-Maagic/Mewgenics-Autopilot" target="_blank" rel="noopener" style="color: var(--brick-light); text-decoration: none; border-bottom: 1px solid rgba(224,122,82,0.45);">GitHub repository ↗</a>.
         </p>
