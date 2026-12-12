@@ -345,6 +345,64 @@
       margin-top: 8px;
     }
 
+    /* Single vs. Compare Mode Segmented Toggle */
+    .mode-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background: var(--bg-dark);
+      border: 1px solid var(--bg-card-border);
+      border-radius: 6px;
+      padding: 3px;
+      margin-bottom: 10px;
+    }
+
+    .mode-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 6px 8px;
+      border-radius: 4px;
+      font-family: var(--font-sans);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .mode-btn:hover {
+      color: var(--text);
+    }
+
+    .mode-btn.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 12px rgba(224, 122, 82, 0.2);
+    }
+
+    .compare-banner {
+      display: none;
+      font-size: 0.72rem;
+      line-height: 1.45;
+      color: var(--text);
+      background: rgba(194, 94, 56, 0.14);
+      border: 1px solid rgba(224, 122, 82, 0.4);
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+    }
+
+    .compare-banner.visible {
+      display: block;
+    }
+
+    .compare-banner strong {
+      color: var(--brick-light);
+    }
+
     /* Active Series Chips */
     .series-list {
       display: flex;
@@ -863,22 +921,27 @@
       <section>
         <div class="section-title">1. Topic Search (GDELT 2017–Present)</div>
         <div class="card">
+          <!-- Mode Toggle makes Single vs Compare immediately clear -->
+          <div class="mode-toggle" role="tablist" aria-label="Plot Mode">
+            <button type="button" class="mode-btn active" id="btnModeSingle">Single Topic</button>
+            <button type="button" class="mode-btn" id="btnModeCompare">Compare Mode</button>
+          </div>
+
+          <div class="compare-banner" id="compareBanner">
+            <strong>Compare Mode Active:</strong> Search another topic or click any preset below to overlay it on the same chart (up to 4 lines).
+          </div>
+
           <form id="searchForm">
             <div class="search-group">
               <input
                 type="text"
                 id="topicInput"
                 class="text-input"
-                placeholder="e.g. artificial intelligence, inflation..."
+                placeholder="e.g. Artificial Intelligence, Inflation..."
                 autocomplete="off"
                 spellcheck="false"
               />
               <button type="submit" class="btn btn-accent btn-sm" id="btnSearch">Plot</button>
-            </div>
-
-            <div class="sub-grid-2" style="margin-top: 6px;">
-              <button type="button" class="btn btn-sm" id="btnCompare" title="Overlay an additional topic on the current chart">+ Compare</button>
-              <button type="button" class="btn btn-sm" id="btnClearAll" title="Clear all plotted topics">Clear All</button>
             </div>
           </form>
 
@@ -888,6 +951,8 @@
 
           <!-- Active Series List -->
           <div class="series-list" id="seriesList"></div>
+
+          <button type="button" class="btn btn-sm" id="btnClearAll" style="width: 100%; margin-top: 10px; display: none;">Clear All Lines</button>
         </div>
       </section>
 
@@ -908,7 +973,7 @@
 
           <div style="margin-top: 12px;">
             <div class="control-row" style="margin-bottom: 6px;">
-              <span class="control-label">Media Scope (Next Query)</span>
+              <span class="control-label">Media Scope</span>
             </div>
             <select id="scopeSelect">
               <option value="global" selected>All Global News (65 Languages)</option>
@@ -937,11 +1002,11 @@
         <div class="card">
           <span style="font-size: 0.72rem; color: var(--text-muted);">Explore instant cultural &amp; news trajectories:</span>
           <div class="preset-grid">
-            <button class="btn btn-xs preset-btn" data-q="artificial intelligence">Artificial Intel.</button>
-            <button class="btn btn-xs preset-btn" data-q="climate change">Climate Change</button>
-            <button class="btn btn-xs preset-btn" data-q="cryptocurrency">Cryptocurrency</button>
-            <button class="btn btn-xs preset-btn" data-q="inflation">Inflation</button>
-            <button class="btn btn-xs preset-btn" data-q="semiconductors">Semiconductors</button>
+            <button class="btn btn-xs preset-btn" data-q="Artificial Intelligence">Artificial Intel.</button>
+            <button class="btn btn-xs preset-btn" data-q="Climate Change">Climate Change</button>
+            <button class="btn btn-xs preset-btn" data-q="Cryptocurrency">Cryptocurrency</button>
+            <button class="btn btn-xs preset-btn" data-q="Inflation">Inflation</button>
+            <button class="btn btn-xs preset-btn" data-q="Semiconductors">Semiconductors</button>
             <button class="btn btn-xs preset-btn" data-q="Taylor Swift">Taylor Swift</button>
           </div>
         </div>
@@ -1046,8 +1111,10 @@
     ];
 
     // State
-    let plottedSeries = []; // [{ id, displayLabel, query, rawPoints: [{date, value}], color }]
+    let plottedSeries = []; // [{ id, baseQuery, displayLabel, query, rawPoints: [{date, value}], color }]
+    let compareMode = false;
     let isFetching = false;
+    let activeRequestId = 0;
     let chart = null;
 
     // DOM Elements
@@ -1056,7 +1123,9 @@
     const searchForm = document.getElementById("searchForm");
     const topicInput = document.getElementById("topicInput");
     const btnSearch = document.getElementById("btnSearch");
-    const btnCompare = document.getElementById("btnCompare");
+    const btnModeSingle = document.getElementById("btnModeSingle");
+    const btnModeCompare = document.getElementById("btnModeCompare");
+    const compareBanner = document.getElementById("compareBanner");
     const btnClearAll = document.getElementById("btnClearAll");
     const seriesList = document.getElementById("seriesList");
 
@@ -1090,10 +1159,24 @@
     function setLoading(active, statusText = "Fetching timeline...", subText = "Aggregating daily coverage share from Jan 1, 2017 to present...") {
       isFetching = active;
       btnSearch.disabled = active;
-      btnCompare.disabled = active;
+      btnModeSingle.disabled = active;
+      btnModeCompare.disabled = active;
+      scopeSelect.disabled = active;
       progressStatus.textContent = statusText;
       progressSub.textContent = subText;
       progressOverlay.style.display = active ? "flex" : "none";
+    }
+
+    function setCompareMode(enabled) {
+      compareMode = enabled;
+      btnModeSingle.classList.toggle("active", !enabled);
+      btnModeCompare.classList.toggle("active", enabled);
+      compareBanner.classList.toggle("visible", enabled);
+      btnSearch.textContent = enabled ? "+ Add Line" : "Plot";
+      topicInput.placeholder = enabled
+        ? "Add another topic to compare..."
+        : "e.g. Artificial Intelligence, Inflation...";
+      if (enabled) topicInput.focus();
     }
 
     function formatGdeltDate(raw) {
@@ -1133,33 +1216,39 @@
       return `${base}${suffix}`;
     }
 
-    async function fetchTopicTimeline(rawInput, { append = false, retryCount = 0 } = {}) {
+    async function fetchTopicTimeline(rawInput, { append = false, retryCount = 0, reqId = null } = {}) {
       const cleanLabel = rawInput.trim();
-      if (!cleanLabel) return;
+      if (!cleanLabel) return false;
 
       if (append && plottedSeries.length >= SERIES_PALETTE.length) {
         showToast(`Maximum of ${SERIES_PALETTE.length} series reached.`);
-        return;
+        return false;
       }
 
+      const myReqId = reqId ?? ++activeRequestId;
       const fullQuery = buildScopedQuery(cleanLabel);
       setLoading(true, `Querying "${cleanLabel}"...`);
 
       try {
-        const res = await fetch(`${API_ENDPOINT}?q=${encodeURIComponent(fullQuery)}`);
+        const res = await fetch(`${API_ENDPOINT}?q=${encodeURIComponent(fullQuery)}`, {
+          cache: "no-store"
+        });
+        if (myReqId !== activeRequestId) return false;
+
         const payload = await res.json().catch(() => ({}));
 
-        // Automatic one-time graceful backoff for GDELT's 1 req / 5 sec rate limit
-        if (res.status === 429 && retryCount < 1) {
-          for (let sec = 5; sec > 0; sec--) {
+        // Automatic graceful backoff (6s, up to 2 retries) for GDELT's 1 req / 5s limit
+        if (res.status === 429 && retryCount < 2) {
+          for (let sec = 6; sec > 0; sec--) {
+            if (myReqId !== activeRequestId) return false;
             setLoading(
               true,
-              `Retrying in ${sec}s...`,
+              `Retrying "${cleanLabel}" in ${sec}s...`,
               "GDELT limits uncached queries to 1 request every 5 seconds."
             );
             await new Promise(r => setTimeout(r, 1000));
           }
-          return fetchTopicTimeline(cleanLabel, { append, retryCount: retryCount + 1 });
+          return fetchTopicTimeline(cleanLabel, { append, retryCount: retryCount + 1, reqId: myReqId });
         }
 
         if (!res.ok) {
@@ -1172,15 +1261,20 @@
         }));
 
         if (!rawPoints.length) {
+          if (!append) {
+            plottedSeries = [];
+            renderSeriesChips();
+            renderChart();
+          }
           setLoading(false);
           showToast(`No GDELT coverage found for "${cleanLabel}".`);
-          if (!plottedSeries.length) renderChart();
-          return;
+          return false;
         }
 
         const scopeTag = scopeSelect.value === "global" ? "" : ` [${scopeSelect.value.toUpperCase()}]`;
         const entry = {
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          baseQuery: cleanLabel,
           displayLabel: `${cleanLabel}${scopeTag}`,
           query: payload.query || fullQuery,
           rawPoints,
@@ -1188,12 +1282,19 @@
         };
 
         if (append) {
-          plottedSeries.push(entry);
+          // Avoid duplicating the exact same scoped query
+          const existingIdx = plottedSeries.findIndex(
+            s => s.query.toLowerCase() === entry.query.toLowerCase()
+          );
+          if (existingIdx !== -1) {
+            plottedSeries[existingIdx] = entry;
+          } else {
+            plottedSeries.push(entry);
+          }
         } else {
           plottedSeries = [entry];
         }
 
-        // Reassign palette colors cleanly
         plottedSeries.forEach((s, idx) => {
           s.color = SERIES_PALETTE[idx % SERIES_PALETTE.length];
         });
@@ -1202,17 +1303,29 @@
         renderSeriesChips();
         renderChart();
         setLoading(false);
-        showToast(`Loaded ${rawPoints.length.toLocaleString()} daily data points.`);
+        showToast(`Loaded "${cleanLabel}" (${rawPoints.length.toLocaleString()} days).`);
+        return true;
       } catch (err) {
-        setLoading(false);
-        showToast(err.message || "Failed to fetch GDELT data.");
+        if (myReqId === activeRequestId) {
+          setLoading(false);
+          showToast(err.message || "Failed to fetch GDELT data.");
+        }
+        return false;
+      }
+    }
+
+    async function replotAllWithCurrentScope() {
+      if (!plottedSeries.length) return;
+      const queriesToReload = plottedSeries.map(s => s.baseQuery);
+      for (let i = 0; i < queriesToReload.length; i++) {
+        await fetchTopicTimeline(queriesToReload[i], { append: i > 0 });
       }
     }
 
     function syncUrlWithSeries() {
       const url = new URL(window.location.href);
       if (plottedSeries.length > 0) {
-        url.searchParams.set("q", plottedSeries[0].displayLabel.replace(/\s\[(ENG|US)\]$/, ""));
+        url.searchParams.set("q", plottedSeries[0].baseQuery);
       } else {
         url.searchParams.delete("q");
       }
@@ -1221,6 +1334,8 @@
 
     function renderSeriesChips() {
       seriesList.innerHTML = "";
+      btnClearAll.style.display = plottedSeries.length > 0 ? "inline-flex" : "none";
+
       plottedSeries.forEach((s) => {
         const peak = s.rawPoints.reduce((m, p) => (p.value > m ? p.value : m), 0);
         const chip = document.createElement("div");
@@ -1318,8 +1433,8 @@
 
       const echartsSeries = smoothedMaps.map(({ series, map }) => {
         const values = allDates.map(d => {
-          const val = map.has(d) ? map.get(d) : null;
-          if (useLog && (val === null || val <= 0)) return null;
+          const val = map.has(d) ? map.get(d) : 0;
+          if (useLog && val <= 0) return null;
           return val;
         });
 
@@ -1330,7 +1445,7 @@
           showSymbol: false,
           symbol: "circle",
           symbolSize: 6,
-          sampling: "lttb",
+          connectNulls: useLog,
           lineStyle: {
             width: 2,
             color: series.color.line
@@ -1367,9 +1482,10 @@
 
       const option = {
         backgroundColor: "transparent",
-        animationDuration: 500,
+        animationDuration: 450,
         tooltip: {
           trigger: "axis",
+          confine: true,
           backgroundColor: "rgba(26, 25, 24, 0.96)",
           borderColor: "rgba(224, 122, 82, 0.45)",
           borderWidth: 1,
@@ -1385,7 +1501,24 @@
               type: "dashed"
             }
           },
-          valueFormatter: (val) => (val == null ? "—" : `${Number(val).toFixed(4)}%`)
+          // Always show ALL plotted series' percentages simultaneously on hover
+          formatter: (params) => {
+            if (!Array.isArray(params) || !params.length) return "";
+            const date = params[0].axisValue;
+            const rows = smoothedMaps.map(({ series, map }) => {
+              const val = map.has(date) ? map.get(date) : 0;
+              return `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:4px;">
+                  <span style="display:inline-flex;align-items:center;gap:7px;">
+                    <span style="width:8px;height:8px;border-radius:50%;background:${series.color.line};display:inline-block;"></span>
+                    <span>${series.displayLabel}</span>
+                  </span>
+                  <strong style="font-family:monospace;color:${series.color.line};">${Number(val).toFixed(4)}%</strong>
+                </div>
+              `;
+            });
+            return `<div style="font-family:monospace;font-size:11px;color:#9e9890;margin-bottom:4px;border-bottom:1px solid rgba(232,228,223,0.12);padding-bottom:4px;">${date}</div>${rows.join("")}`;
+          }
         },
         legend: {
           show: plottedSeries.length > 1,
@@ -1470,6 +1603,7 @@
         series: echartsSeries
       };
 
+      chart.clear();
       chart.setOption(option, true);
     }
 
@@ -1488,21 +1622,15 @@
       if (chart) chart.resize();
     });
 
+    btnModeSingle.addEventListener("click", () => setCompareMode(false));
+    btnModeCompare.addEventListener("click", () => setCompareMode(true));
+
     searchForm.addEventListener("submit", (e) => {
       e.preventDefault();
-      if (!isFetching) fetchTopicTimeline(topicInput.value, { append: false });
-    });
-
-    btnCompare.addEventListener("click", () => {
-      if (!isFetching) {
-        const val = topicInput.value.trim();
-        if (!val) {
-          showToast("Enter a topic to compare first.");
-          topicInput.focus();
-          return;
-        }
-        fetchTopicTimeline(val, { append: plottedSeries.length > 0 });
-      }
+      if (isFetching) return;
+      const shouldAppend = compareMode && plottedSeries.length > 0;
+      fetchTopicTimeline(topicInput.value, { append: shouldAppend });
+      if (compareMode) topicInput.value = "";
     });
 
     btnClearAll.addEventListener("click", () => {
@@ -1517,8 +1645,16 @@
         if (isFetching) return;
         const q = btn.getAttribute("data-q");
         topicInput.value = q;
-        fetchTopicTimeline(q, { append: false });
+        const shouldAppend = compareMode && plottedSeries.length > 0;
+        fetchTopicTimeline(q, { append: shouldAppend });
       });
+    });
+
+    // Automatically re-plot active topic(s) whenever Media Scope changes
+    scopeSelect.addEventListener("change", () => {
+      if (!isFetching && plottedSeries.length > 0) {
+        replotAllWithCurrentScope();
+      }
     });
 
     smoothSelect.addEventListener("change", () => {
@@ -1602,7 +1738,7 @@
     // Initial Boot
     window.addEventListener("DOMContentLoaded", () => {
       const params = new URLSearchParams(window.location.search);
-      const initialQuery = params.get("q") || "artificial intelligence";
+      const initialQuery = params.get("q") || "Artificial Intelligence";
       topicInput.value = initialQuery;
       fetchTopicTimeline(initialQuery, { append: false });
     });
