@@ -1115,6 +1115,7 @@
     let compareMode = false;
     let isFetching = false;
     let activeRequestId = 0;
+    let activeAbortController = null;
     let chart = null;
 
     // DOM Elements
@@ -1158,7 +1159,8 @@
 
     function setLoading(active, statusText = "Fetching timeline...", subText = "Aggregating daily coverage share from Jan 1, 2017 to present...") {
       isFetching = active;
-      btnSearch.disabled = active;
+      // Keep Plot clickable in Single Topic mode so users can immediately replace an in-flight load
+      btnSearch.disabled = active && compareMode;
       btnModeSingle.disabled = active;
       btnModeCompare.disabled = active;
       scopeSelect.disabled = active;
@@ -1216,22 +1218,41 @@
       return `${base}${suffix}`;
     }
 
-    async function fetchTopicTimeline(rawInput, { append = false, retryCount = 0, reqId = null } = {}) {
+    async function fetchTopicTimeline(rawInput, { append = false, forceAppend = false, retryCount = 0, reqId = null } = {}) {
       const cleanLabel = rawInput.trim();
       if (!cleanLabel) return false;
 
-      if (append && plottedSeries.length >= SERIES_PALETTE.length) {
+      // Strictly enforce Single Topic replacement unless in Compare Mode (or scope reload)
+      const shouldAppend = forceAppend ? append : (compareMode && append);
+
+      if (shouldAppend && plottedSeries.length >= SERIES_PALETTE.length) {
         showToast(`Maximum of ${SERIES_PALETTE.length} series reached.`);
         return false;
       }
 
-      const myReqId = reqId ?? ++activeRequestId;
+      let myReqId = reqId;
+      if (retryCount === 0) {
+        // Cancel any previous in-flight request (e.g. initial default Inflation load)
+        if (activeAbortController) activeAbortController.abort();
+        activeAbortController = new AbortController();
+        myReqId = ++activeRequestId;
+
+        // Immediately clear previous series in Single Topic mode so it is replaced cleanly
+        if (!shouldAppend && plottedSeries.length > 0) {
+          plottedSeries = [];
+          renderSeriesChips();
+          if (chart) chart.clear();
+          updateKpis([]);
+        }
+      }
+
       const fullQuery = buildScopedQuery(cleanLabel);
       setLoading(true, `Querying "${cleanLabel}"...`);
 
       try {
         const res = await fetch(`${API_ENDPOINT}?q=${encodeURIComponent(fullQuery)}`, {
-          cache: "no-store"
+          cache: "no-store",
+          signal: activeAbortController?.signal
         });
         if (myReqId !== activeRequestId) return false;
 
@@ -1248,7 +1269,13 @@
             );
             await new Promise(r => setTimeout(r, 1000));
           }
-          return fetchTopicTimeline(cleanLabel, { append, retryCount: retryCount + 1, reqId: myReqId });
+          if (myReqId !== activeRequestId) return false;
+          return fetchTopicTimeline(cleanLabel, {
+            append: shouldAppend,
+            forceAppend,
+            retryCount: retryCount + 1,
+            reqId: myReqId
+          });
         }
 
         if (!res.ok) {
@@ -1261,7 +1288,7 @@
         }));
 
         if (!rawPoints.length) {
-          if (!append) {
+          if (!shouldAppend) {
             plottedSeries = [];
             renderSeriesChips();
             renderChart();
@@ -1281,8 +1308,7 @@
           color: null
         };
 
-        if (append) {
-          // Avoid duplicating the exact same scoped query
+        if (shouldAppend) {
           const existingIdx = plottedSeries.findIndex(
             s => s.query.toLowerCase() === entry.query.toLowerCase()
           );
@@ -1306,6 +1332,7 @@
         showToast(`Loaded "${cleanLabel}" (${rawPoints.length.toLocaleString()} days).`);
         return true;
       } catch (err) {
+        if (err.name === "AbortError") return false;
         if (myReqId === activeRequestId) {
           setLoading(false);
           showToast(err.message || "Failed to fetch GDELT data.");
@@ -1318,7 +1345,7 @@
       if (!plottedSeries.length) return;
       const queriesToReload = plottedSeries.map(s => s.baseQuery);
       for (let i = 0; i < queriesToReload.length; i++) {
-        await fetchTopicTimeline(queriesToReload[i], { append: i > 0 });
+        await fetchTopicTimeline(queriesToReload[i], { append: i > 0, forceAppend: true });
       }
     }
 
@@ -1627,22 +1654,24 @@
 
     searchForm.addEventListener("submit", (e) => {
       e.preventDefault();
-      if (isFetching) return;
+      if (compareMode && isFetching) return;
       const shouldAppend = compareMode && plottedSeries.length > 0;
       fetchTopicTimeline(topicInput.value, { append: shouldAppend });
       if (compareMode) topicInput.value = "";
     });
 
     btnClearAll.addEventListener("click", () => {
+      if (activeAbortController) activeAbortController.abort();
       plottedSeries = [];
       syncUrlWithSeries();
       renderSeriesChips();
       renderChart();
+      setLoading(false);
     });
 
     document.querySelectorAll(".preset-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        if (isFetching) return;
+        if (compareMode && isFetching) return;
         const q = btn.getAttribute("data-q");
         topicInput.value = q;
         const shouldAppend = compareMode && plottedSeries.length > 0;
