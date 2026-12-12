@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gabriel Forman — Media Frequency Explorer</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Plus+Jakarta+Sans:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+
+  <!-- Apache ECharts for smooth 3,600+ point interactive time-series -->
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+
+  <style>
+    :root {
+      --brick: #c25e38;
+      --brick-light: #e07a52;
+      --clay: #d68c68;
+      --accent: #e07a52;
+      --accent-contrast: #121110;
+      --accent-dim: rgba(194, 94, 56, 0.18);
+      --accent-glow: rgba(224, 122, 82, 0.35);
+      --bg-dark: #121110;
+      --bg-card: #1a1918;
+      --bg-card-border: rgba(232, 228, 223, 0.12);
+      --viewport-bg: #121110;
+      --text: #e8e4df;
+      --text-muted: #9e9890;
+      --panel-width: 370px;
+      --font-serif: "Playfair Display", Georgia, serif;
+      --font-display: "Cinzel", Georgia, serif;
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text);
+      font-family: var(--font-sans);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header — Matches index.html & converter.html */
+    header {
+      width: 100%;
+      z-index: 1000;
+      padding: 15px 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(180deg, rgba(18,17,16,0.95) 0%, rgba(26,25,24,0.85) 100%);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--bg-card-border);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 36px;
+    }
+
+    nav a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.85rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-weight: 500;
+      transition: color 0.3s ease;
+    }
+
+    nav a:hover {
+      color: var(--brick-light);
+    }
+
+    /* Background Decals */
+    .bg-decal {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.22;
+    }
+
+    .geo-accent {
+      pointer-events: none;
+      user-select: none;
+      z-index: 1;
+    }
+
+    /* Main Layout */
+    .app-container {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Edge Toggle Button — Matches converter.html */
+    .sidebar-toggle-btn {
+      position: absolute;
+      top: 15px;
+      left: calc(var(--panel-width) - 40px);
+      z-index: 50;
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--bg-card-border);
+      border-radius: 4px;
+      color: var(--accent);
+      cursor: pointer;
+      font-family: monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+      line-height: 1;
+      user-select: none;
+      transition: left 0.25s ease, top 0.25s ease, background-color 0.2s, color 0.2s, border-color 0.2s;
+    }
+
+    .sidebar-toggle-btn:hover {
+      background: var(--accent);
+      color: var(--accent-contrast);
+      border-color: var(--accent);
+    }
+
+    .sidebar.collapsed + .sidebar-toggle-btn {
+      left: 12px;
+      top: 62px;
+      background: var(--bg-card);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--panel-width);
+      min-width: var(--panel-width);
+      background: var(--bg-card);
+      border-right: 1px solid var(--bg-card-border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 15px 18px 20px;
+      gap: 14px;
+      transition: width 0.25s ease, min-width 0.25s ease, padding 0.25s ease, opacity 0.2s ease;
+    }
+
+    .sidebar.collapsed {
+      width: 0 !important;
+      min-width: 0 !important;
+      padding: 0 !important;
+      border-right: none !important;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .nav-back-wrapper {
+      display: flex;
+      align-items: center;
+      min-height: 22px;
+      margin-bottom: -2px;
+    }
+
+    .nav-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--brick-light);
+      text-decoration: none;
+      font-size: 0.78rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      font-weight: 500;
+      transition: all 0.25s ease;
+    }
+
+    .nav-back:hover {
+      color: var(--text);
+      transform: translateX(-4px);
+    }
+
+    .section-title {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+    }
+
+    .card {
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--bg-card-border);
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    /* Inputs & Forms */
+    .search-group {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .text-input {
+      flex: 1;
+      background: var(--bg-dark);
+      border: 1px solid var(--bg-card-border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      outline: none;
+      transition: border-color 0.2s;
+      min-width: 0;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+    }
+
+    .text-input::placeholder {
+      color: var(--text-muted);
+      opacity: 0.75;
+    }
+
+    .helper-text {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-top: 6px;
+    }
+
+    .helper-text code {
+      color: var(--clay);
+      background: rgba(255, 255, 255, 0.05);
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: 0.69rem;
+    }
+
+    /* Buttons — Matches converter.html */
+    .btn {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--bg-card-border);
+      padding: 9px 14px;
+      font-family: var(--font-sans);
+      font-size: 0.74rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      cursor: pointer;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      user-select: none;
+      transition: all 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    }
+
+    .btn:hover:not(:disabled),
+    .btn-accent {
+      background: var(--bg-card);
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px var(--accent-glow);
+    }
+
+    .btn-accent:hover:not(:disabled) {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn-sm {
+      padding: 6px 9px;
+      font-size: 0.67rem;
+      letter-spacing: 0.05em;
+    }
+
+    .btn-xs {
+      padding: 4px 7px;
+      font-size: 0.62rem;
+      letter-spacing: 0.04em;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .sub-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    /* Active Series Chips */
+    .series-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .series-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--bg-card-border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 0.78rem;
+    }
+
+    .series-chip-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .series-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .series-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .series-meta {
+      font-family: monospace;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .chip-remove {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.95rem;
+      line-height: 1;
+      padding: 0 2px;
+      transition: color 0.2s;
+    }
+
+    .chip-remove:hover {
+      color: var(--brick-light);
+    }
+
+    /* Controls */
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.8rem;
+    }
+
+    .control-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-label {
+      color: var(--text-muted);
+    }
+
+    .control-value {
+      font-family: monospace;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    select {
+      background: var(--bg-dark);
+      border: 1px solid var(--bg-card-border);
+      color: var(--text);
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      outline: none;
+      width: 100%;
+      cursor: pointer;
+    }
+
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    .check-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--bg-card-border);
+      padding: 6px 8px;
+      border-radius: 5px;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .check-pill:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .check-pill input[type="checkbox"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Main Viewport Stage */
+    .viewport-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: var(--viewport-bg);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .viewport-toolbar {
+      padding: 10px 20px;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--bg-card-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      z-index: 10;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-badge {
+      font-family: monospace;
+      font-size: 0.74rem;
+      background: var(--bg-dark);
+      padding: 4px 9px;
+      border-radius: 4px;
+      border: 1px solid var(--bg-card-border);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .kpi-badge strong {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Chart Area */
+    .chart-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 22px 26px 18px;
+      position: relative;
+      z-index: 2;
+      min-height: 0;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 14px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .chart-title-block .eyebrow {
+      font-size: 0.7rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--brick-light);
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .chart-title-block h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.35rem, 2.4vw, 2.05rem);
+      font-weight: 400;
+      line-height: 1.15;
+      color: var(--text);
+    }
+
+    .chart-subtitle {
+      font-family: monospace;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .chart-card {
+      flex: 1;
+      min-height: 300px;
+      background: rgba(26, 25, 24, 0.72);
+      backdrop-filter: blur(4px);
+      border: 1px solid var(--bg-card-border);
+      border-radius: 8px;
+      padding: 14px 12px 10px;
+      position: relative;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+    }
+
+    #trendChart {
+      width: 100%;
+      flex: 1;
+      min-height: 260px;
+    }
+
+    .empty-state {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 24px;
+      pointer-events: none;
+    }
+
+    .empty-state h3 {
+      font-family: var(--font-serif);
+      font-size: 1.4rem;
+      font-weight: 400;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .empty-state p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      max-width: 440px;
+      line-height: 1.6;
+    }
+
+    /* Progress Overlay — Matches converter.html */
+    .progress-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(18, 17, 16, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 150;
+    }
+
+    .progress-card {
+      background: var(--bg-card);
+      border: 1px solid var(--bg-card-border);
+      border-radius: 10px;
+      padding: 24px 26px;
+      width: 340px;
+      max-width: 90%;
+      text-align: center;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7);
+    }
+
+    .progress-card h3 {
+      font-family: var(--font-serif);
+      font-size: 1.2rem;
+      font-weight: 400;
+      margin-bottom: 6px;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 6px;
+      background: var(--bg-dark);
+      border-radius: 4px;
+      margin: 16px 0 10px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-bar-indeterminate {
+      position: absolute;
+      top: 0;
+      left: -40%;
+      width: 40%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      animation: slidePulse 1.2s infinite ease-in-out;
+    }
+
+    @keyframes slidePulse {
+      0% { left: -40%; }
+      100% { left: 100%; }
+    }
+
+    .progress-status {
+      font-family: monospace;
+      font-size: 0.76rem;
+      color: var(--clay);
+    }
+
+    /* Footer */
+    footer {
+      flex-shrink: 0;
+      background: var(--bg-card);
+      border-top: 1px solid var(--bg-card-border);
+      padding: 9px 24px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      z-index: 50;
+    }
+
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 48px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--accent);
+      color: var(--accent-contrast);
+      padding: 8px 18px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      pointer-events: none;
+      transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 1000;
+      box-shadow: 0 4px 16px var(--accent-glow);
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive Mobile Layout */
+    @media (max-width: 860px) {
+      body {
+        height: auto;
+        min-height: 100vh;
+        overflow-y: auto;
+      }
+      header {
+        padding: 14px 20px;
+      }
+      header .geo-accent {
+        display: none !important;
+      }
+      nav {
+        gap: 18px;
+      }
+      .app-container {
+        flex-direction: column;
+        overflow: visible;
+      }
+      .sidebar {
+        width: 100%;
+        min-width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--bg-card-border);
+        overflow: visible;
+      }
+      .sidebar-toggle-btn {
+        display: none;
+      }
+      .chart-stage {
+        padding: 16px;
+        min-height: 480px;
+      }
+      .chart-card {
+        min-height: 380px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <a href="index.html" class="brand">Gabriel Forman</a>
+
+    <!-- Bespoke Terracotta Schematic Emblem: Global Media Feeds -> Temporal Aperture -> Coverage Signal -->
+    <div class="geo-accent" style="opacity: 0.65; display: flex; align-items: center; transform: translateX(-18px); filter: drop-shadow(0 0 12px rgba(194, 94, 56, 0.22));">
+      <svg width="390" height="62" viewBox="0 0 408 86" fill="none" xmlns="http://www.w3.org/2000/svg" style="max-width: 44vw; height: auto;">
+        <!-- Stage 1 (Left Endpoint): Global Media Broadcast / Meridian Sphere -->
+        <circle cx="32" cy="43" r="22" stroke="rgba(224, 122, 82, 0.55)" stroke-width="1.1" fill="rgba(26, 25, 24, 0.5)" />
+        <ellipse cx="32" cy="43" rx="10" ry="22" stroke="rgba(214, 140, 104, 0.35)" stroke-width="0.9" />
+        <ellipse cx="32" cy="43" rx="22" ry="8" stroke="rgba(214, 140, 104, 0.35)" stroke-width="0.9" />
+        <circle cx="32" cy="43" r="3" fill="var(--brick-light)" />
+        <circle cx="23" cy="35" r="1.8" fill="var(--clay)" />
+        <circle cx="42" cy="50" r="1.8" fill="var(--clay)" />
+
+        <!-- Middle Section: Stream Rays & Relay Datum Gates -->
+        <g stroke="rgba(224, 122, 82, 0.28)" stroke-width="1">
+          <line x1="54" y1="28" x2="124" y2="31" stroke-dasharray="2 3" />
+          <line x1="124" y1="31" x2="190" y2="43" stroke-dasharray="2 3" />
+          <line x1="54" y1="43" x2="190" y2="43" />
+          <line x1="54" y1="58" x2="124" y2="55" stroke-dasharray="2 3" />
+          <line x1="124" y1="55" x2="190" y2="43" stroke-dasharray="2 3" />
+          <line x1="124" y1="22" x2="124" y2="63" stroke="rgba(214, 140, 104, 0.2)" stroke-width="0.8" />
+
+          <line x1="210" y1="43" x2="276" y2="30" />
+          <line x1="276" y1="30" x2="342" y2="20" />
+          <line x1="210" y1="43" x2="342" y2="43" stroke-dasharray="2 3" />
+          <line x1="210" y1="43" x2="276" y2="56" />
+          <line x1="276" y1="56" x2="342" y2="66" />
+          <line x1="276" y1="22" x2="276" y2="64" stroke="rgba(214, 140, 104, 0.2)" stroke-width="0.8" />
+        </g>
+
+        <!-- Signal Waveforms Along Axis -->
+        <path d="M 124 43 Q 140 26, 157 43 T 190 43" stroke="rgba(224, 122, 82, 0.42)" stroke-width="1" fill="none" />
+        <path d="M 210 43 Q 226 26, 243 43 T 276 43" stroke="rgba(224, 122, 82, 0.42)" stroke-width="1" fill="none" />
+
+        <!-- Relay Nodes -->
+        <circle cx="89" cy="43" r="1.8" fill="var(--clay)" opacity="0.7" />
+        <circle cx="124" cy="31" r="2" fill="var(--clay)" />
+        <circle cx="124" cy="43" r="2.5" fill="var(--brick-light)" />
+        <circle cx="124" cy="55" r="2" fill="var(--clay)" />
+        <circle cx="276" cy="30" r="2" fill="var(--clay)" />
+        <circle cx="276" cy="43" r="2.5" fill="var(--brick-light)" />
+        <circle cx="276" cy="56" r="2" fill="var(--clay)" />
+        <circle cx="310" cy="43" r="1.8" fill="var(--clay)" opacity="0.7" />
+
+        <!-- Stage 2 (Center): Temporal Normalization Aperture -->
+        <circle cx="200" cy="43" r="21" stroke="var(--clay)" stroke-width="0.9" stroke-dasharray="3 3" opacity="0.5" />
+        <circle cx="200" cy="43" r="13" stroke="var(--brick-light)" stroke-width="1" opacity="0.65" />
+        <polygon points="200,33 210,43 200,53 190,43" stroke="var(--brick)" stroke-width="1.2" fill="rgba(194, 94, 56, 0.14)" />
+        <circle cx="200" cy="43" r="2.8" fill="var(--text)" />
+
+        <!-- Stage 3 (Right Endpoint): Quantized Time-Series Frequency Graph -->
+        <rect x="342" y="14" width="58" height="58" rx="3" stroke="rgba(224, 122, 82, 0.45)" stroke-width="1.1" fill="rgba(18, 17, 16, 0.6)" />
+        <g stroke="rgba(214, 140, 104, 0.16)" stroke-width="0.75">
+          <line x1="356" y1="14" x2="356" y2="72" />
+          <line x1="371" y1="14" x2="371" y2="72" />
+          <line x1="386" y1="14" x2="386" y2="72" />
+          <line x1="342" y1="28.5" x2="400" y2="28.5" />
+          <line x1="342" y1="43" x2="400" y2="43" />
+          <line x1="342" y1="57.5" x2="400" y2="57.5" />
+        </g>
+        <!-- Time-Series Line & Peak Nodes -->
+        <path d="M 346 61 L 354 54 L 362 58 L 370 25 L 379 44 L 387 35 L 396 47" stroke="var(--brick-light)" stroke-width="1.6" fill="none" stroke-linejoin="round" />
+        <path d="M 346 61 L 354 54 L 362 58 L 370 25 L 379 44 L 387 35 L 396 47 L 396 68 L 346 68 Z" fill="rgba(224, 122, 82, 0.15)" />
+        <circle cx="370" cy="25" r="2.6" fill="var(--text)" />
+        <circle cx="387" cy="35" r="2.1" fill="var(--clay)" />
+
+        <!-- Anchor Nodes -->
+        <circle cx="342" cy="20" r="2.3" fill="var(--clay)" />
+        <circle cx="342" cy="43" r="2.5" fill="var(--brick-light)" />
+        <circle cx="342" cy="66" r="2.3" fill="var(--clay)" />
+      </svg>
+    </div>
+
+    <nav>
+      <a href="index.html#about">About</a>
+      <a href="index.html#projects">Projects</a>
+      <a href="sports.html">Sports</a>
+    </nav>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="app-container">
+
+    <!-- Sidebar Controls -->
+    <aside class="sidebar" id="sidebar">
+      <div class="nav-back-wrapper">
+        <a href="index.html" class="nav-back">← Back to Overview</a>
+      </div>
+
+      <!-- 1. Topic Query -->
+      <section>
+        <div class="section-title">1. Topic Search (GDELT 2017–Present)</div>
+        <div class="card">
+          <form id="searchForm">
+            <div class="search-group">
+              <input
+                type="text"
+                id="topicInput"
+                class="text-input"
+                placeholder="e.g. artificial intelligence, inflation..."
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button type="submit" class="btn btn-accent btn-sm" id="btnSearch">Plot</button>
+            </div>
+
+            <div class="sub-grid-2" style="margin-top: 6px;">
+              <button type="button" class="btn btn-sm" id="btnCompare" title="Overlay an additional topic on the current chart">+ Compare</button>
+              <button type="button" class="btn btn-sm" id="btnClearAll" title="Clear all plotted topics">Clear All</button>
+            </div>
+          </form>
+
+          <p class="helper-text">
+            Multi-word terms auto-quote as phrases. Boolean operators like <code>(AI OR ChatGPT)</code> and exclusions like <code>apple -fruit</code> work natively.
+          </p>
+
+          <!-- Active Series List -->
+          <div class="series-list" id="seriesList"></div>
+        </div>
+      </section>
+
+      <!-- 2. Corpus & Signal Processing -->
+      <section>
+        <div class="section-title">2. Signal Processing</div>
+        <div class="card">
+          <div class="control-row" style="margin-bottom: 6px;">
+            <span class="control-label">Rolling Average</span>
+            <span class="control-value" id="smoothValue">30-Day</span>
+          </div>
+          <select id="smoothSelect">
+            <option value="1">Raw Daily Signal (Unfiltered)</option>
+            <option value="7">7-Day Rolling Average</option>
+            <option value="30" selected>30-Day Rolling Average</option>
+            <option value="90">90-Day Rolling Average</option>
+          </select>
+
+          <div style="margin-top: 12px;">
+            <div class="control-row" style="margin-bottom: 6px;">
+              <span class="control-label">Media Scope (Next Query)</span>
+            </div>
+            <select id="scopeSelect">
+              <option value="global" selected>All Global News (65 Languages)</option>
+              <option value="eng">English-Language Sources Only</option>
+              <option value="us">United States Outlets Only</option>
+            </select>
+          </div>
+
+          <div class="sub-grid-2" style="margin-top: 12px;">
+            <label class="check-pill" title="Toggle shaded area under the waveform">
+              <input type="checkbox" id="chkAreaFill" checked /> Area Fill
+            </label>
+            <label class="check-pill" title="Annotate peak coverage day">
+              <input type="checkbox" id="chkPeakMarker" checked /> Peak Marker
+            </label>
+            <label class="check-pill" style="grid-column: span 2;" title="Use logarithmic Y-axis to inspect viral spikes alongside baseline volume">
+              <input type="checkbox" id="chkLogScale" /> Logarithmic Y-Axis Scale
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Curated Presets -->
+      <section>
+        <div class="section-title">3. Quick Presets</div>
+        <div class="card">
+          <span style="font-size: 0.72rem; color: var(--text-muted);">Explore instant cultural &amp; news trajectories:</span>
+          <div class="preset-grid">
+            <button class="btn btn-xs preset-btn" data-q="artificial intelligence">Artificial Intel.</button>
+            <button class="btn btn-xs preset-btn" data-q="climate change">Climate Change</button>
+            <button class="btn btn-xs preset-btn" data-q="cryptocurrency">Cryptocurrency</button>
+            <button class="btn btn-xs preset-btn" data-q="inflation">Inflation</button>
+            <button class="btn btn-xs preset-btn" data-q="semiconductors">Semiconductors</button>
+            <button class="btn btn-xs preset-btn" data-q="Taylor Swift">Taylor Swift</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Export -->
+      <section>
+        <div class="section-title">4. Export &amp; Share</div>
+        <div class="sub-grid-2" style="margin-top: 0;">
+          <button class="btn btn-sm" id="btnExportCsv">Export .CSV</button>
+          <button class="btn btn-sm" id="btnExportPng">Save .PNG</button>
+        </div>
+        <button class="btn btn-sm" id="btnCopyLink" style="width: 100%; margin-top: 8px;">Copy Shareable Link</button>
+      </section>
+    </aside>
+
+    <!-- Sidebar Collapse Toggle -->
+    <button class="sidebar-toggle-btn" id="btnToggleSidebar" title="Collapse Sidebar">&lt;</button>
+
+    <!-- Main Chart Viewport -->
+    <main class="viewport-stage">
+      <!-- Architectural Wave Decal matching index.html & converter.html -->
+      <svg class="bg-decal" viewBox="0 0 1440 700" preserveAspectRatio="none">
+        <path fill="none" stroke="rgba(224,122,82,0.28)" stroke-width="1.5" d="M0,320 C360,120 720,520 1080,220 C1260,70 1380,260 1440,320" />
+        <path fill="none" stroke="rgba(214,140,104,0.18)" stroke-width="1.2" d="M0,370 C360,170 720,570 1080,270 C1260,120 1380,310 1440,370" />
+        <path fill="none" stroke="rgba(194,94,56,0.12)" stroke-width="1" d="M0,420 C360,220 720,620 1080,320 C1260,170 1380,360 1440,420" />
+      </svg>
+
+      <!-- Top Metrics & Quick Toolbar -->
+      <div class="viewport-toolbar">
+        <div class="kpi-strip">
+          <span class="kpi-badge">Peak: <strong id="kpiPeak">--</strong></span>
+          <span class="kpi-badge">Peak Date: <strong id="kpiPeakDate">--</strong></span>
+          <span class="kpi-badge">Mean Share: <strong id="kpiMean">--</strong></span>
+          <span class="kpi-badge">Days: <strong id="kpiPoints">0</strong></span>
+        </div>
+
+        <div class="toolbar-group">
+          <button class="btn btn-sm" id="btnResetZoom">Reset Zoom</button>
+        </div>
+      </div>
+
+      <!-- Visualization Canvas -->
+      <div class="chart-stage">
+        <div class="chart-header">
+          <div class="chart-title-block">
+            <span class="eyebrow">GDELT DOC 2.0 • Normalized Media Share (%)</span>
+            <h1 id="chartTitle">Global Media Frequency</h1>
+          </div>
+          <div class="chart-subtitle" id="chartSpan">2017-01-01 → Present</div>
+        </div>
+
+        <div class="chart-card">
+          <div id="trendChart"></div>
+          <div class="empty-state" id="emptyState">
+            <h3>No Media Signal Loaded</h3>
+            <p>Enter any topic, public figure, or boolean expression in the sidebar to plot its normalized share of global news coverage since January 2017.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading Overlay -->
+      <div class="progress-overlay" id="progressOverlay">
+        <div class="progress-card">
+          <h3>Querying GDELT Archive</h3>
+          <p style="font-size: 0.78rem; color: var(--text-muted);" id="progressSub">
+            Aggregating daily coverage share from Jan 1, 2017 to present...
+          </p>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-indeterminate"></div>
+          </div>
+          <div class="progress-status" id="progressStatus">Fetching timeline...</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <span>
+      Data via <a href="https://www.gdeltproject.org/" target="_blank" rel="noopener">The GDELT Project (DOC 2.0)</a> &bull; Powered by Cloudflare Workers &amp; Pages
+    </span>
+  </footer>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">Notification</div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION
+    // If your Worker lives on a separate subdomain, change this URL accordingly
+    // e.g. "https://api.yourdomain.com/trends"
+    // =========================================================================
+    const API_ENDPOINT = "/api/trends";
+
+    // Palette harmonized with index.html & converter.html
+    const SERIES_PALETTE = [
+      { line: "#e07a52", areaTop: "rgba(224, 122, 82, 0.34)", areaBot: "rgba(194, 94, 56, 0.01)" },
+      { line: "#7aa689", areaTop: "rgba(122, 166, 137, 0.28)", areaBot: "rgba(122, 166, 137, 0.01)" },
+      { line: "#c99e5a", areaTop: "rgba(201, 158, 90, 0.28)", areaBot: "rgba(201, 158, 90, 0.01)" },
+      { line: "#7395b8", areaTop: "rgba(115, 149, 184, 0.28)", areaBot: "rgba(115, 149, 184, 0.01)" }
+    ];
+
+    // State
+    let plottedSeries = []; // [{ id, displayLabel, query, rawPoints: [{date, value}], color }]
+    let isFetching = false;
+    let chart = null;
+
+    // DOM Elements
+    const sidebar = document.getElementById("sidebar");
+    const btnToggleSidebar = document.getElementById("btnToggleSidebar");
+    const searchForm = document.getElementById("searchForm");
+    const topicInput = document.getElementById("topicInput");
+    const btnSearch = document.getElementById("btnSearch");
+    const btnCompare = document.getElementById("btnCompare");
+    const btnClearAll = document.getElementById("btnClearAll");
+    const seriesList = document.getElementById("seriesList");
+
+    const smoothSelect = document.getElementById("smoothSelect");
+    const smoothValue = document.getElementById("smoothValue");
+    const scopeSelect = document.getElementById("scopeSelect");
+    const chkAreaFill = document.getElementById("chkAreaFill");
+    const chkPeakMarker = document.getElementById("chkPeakMarker");
+    const chkLogScale = document.getElementById("chkLogScale");
+
+    const kpiPeak = document.getElementById("kpiPeak");
+    const kpiPeakDate = document.getElementById("kpiPeakDate");
+    const kpiMean = document.getElementById("kpiMean");
+    const kpiPoints = document.getElementById("kpiPoints");
+    const chartTitle = document.getElementById("chartTitle");
+    const chartSpan = document.getElementById("chartSpan");
+    const emptyState = document.getElementById("emptyState");
+    const btnResetZoom = document.getElementById("btnResetZoom");
+
+    const progressOverlay = document.getElementById("progressOverlay");
+    const progressSub = document.getElementById("progressSub");
+    const progressStatus = document.getElementById("progressStatus");
+    const toast = document.getElementById("toast");
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2600);
+    }
+
+    function setLoading(active, statusText = "Fetching timeline...", subText = "Aggregating daily coverage share from Jan 1, 2017 to present...") {
+      isFetching = active;
+      btnSearch.disabled = active;
+      btnCompare.disabled = active;
+      progressStatus.textContent = statusText;
+      progressSub.textContent = subText;
+      progressOverlay.style.display = active ? "flex" : "none";
+    }
+
+    function formatGdeltDate(raw) {
+      // Converts "20170101T000000Z" -> "2017-01-01"
+      if (typeof raw !== "string" || raw.length < 8) return raw;
+      return `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}`;
+    }
+
+    function computeRollingAverage(points, windowSize) {
+      if (windowSize <= 1) return points.map(p => ({ date: p.date, value: p.value }));
+      const out = new Array(points.length);
+      let runningSum = 0;
+
+      for (let i = 0; i < points.length; i++) {
+        runningSum += points[i].value;
+        if (i >= windowSize) {
+          runningSum -= points[i - windowSize].value;
+        }
+        const denom = Math.min(i + 1, windowSize);
+        out[i] = {
+          date: points[i].date,
+          value: +(runningSum / denom).toFixed(5)
+        };
+      }
+      return out;
+    }
+
+    function buildScopedQuery(rawInput) {
+      const trimmed = rawInput.trim();
+      const scope = scopeSelect.value;
+      let suffix = "";
+      if (scope === "eng") suffix = " sourcelang:eng";
+      else if (scope === "us") suffix = " sourcecountry:US";
+
+      const hasOperators = /["()]|\bOR\b|\bAND\b|:/.test(trimmed);
+      const base = hasOperators || !trimmed.includes(" ") ? trimmed : `"${trimmed}"`;
+      return `${base}${suffix}`;
+    }
+
+    async function fetchTopicTimeline(rawInput, { append = false, retryCount = 0 } = {}) {
+      const cleanLabel = rawInput.trim();
+      if (!cleanLabel) return;
+
+      if (append && plottedSeries.length >= SERIES_PALETTE.length) {
+        showToast(`Maximum of ${SERIES_PALETTE.length} series reached.`);
+        return;
+      }
+
+      const fullQuery = buildScopedQuery(cleanLabel);
+      setLoading(true, `Querying "${cleanLabel}"...`);
+
+      try {
+        const res = await fetch(`${API_ENDPOINT}?q=${encodeURIComponent(fullQuery)}`);
+        const payload = await res.json().catch(() => ({}));
+
+        // Automatic one-time graceful backoff for GDELT's 1 req / 5 sec rate limit
+        if (res.status === 429 && retryCount < 1) {
+          for (let sec = 5; sec > 0; sec--) {
+            setLoading(
+              true,
+              `Retrying in ${sec}s...`,
+              "GDELT limits uncached queries to 1 request every 5 seconds."
+            );
+            await new Promise(r => setTimeout(r, 1000));
+          }
+          return fetchTopicTimeline(cleanLabel, { append, retryCount: retryCount + 1 });
+        }
+
+        if (!res.ok) {
+          throw new Error(payload.error || `Request failed (${res.status})`);
+        }
+
+        const rawPoints = (payload.points || []).map(pt => ({
+          date: formatGdeltDate(pt.date),
+          value: Number(pt.value) || 0
+        }));
+
+        if (!rawPoints.length) {
+          setLoading(false);
+          showToast(`No GDELT coverage found for "${cleanLabel}".`);
+          if (!plottedSeries.length) renderChart();
+          return;
+        }
+
+        const scopeTag = scopeSelect.value === "global" ? "" : ` [${scopeSelect.value.toUpperCase()}]`;
+        const entry = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          displayLabel: `${cleanLabel}${scopeTag}`,
+          query: payload.query || fullQuery,
+          rawPoints,
+          color: null
+        };
+
+        if (append) {
+          plottedSeries.push(entry);
+        } else {
+          plottedSeries = [entry];
+        }
+
+        // Reassign palette colors cleanly
+        plottedSeries.forEach((s, idx) => {
+          s.color = SERIES_PALETTE[idx % SERIES_PALETTE.length];
+        });
+
+        syncUrlWithSeries();
+        renderSeriesChips();
+        renderChart();
+        setLoading(false);
+        showToast(`Loaded ${rawPoints.length.toLocaleString()} daily data points.`);
+      } catch (err) {
+        setLoading(false);
+        showToast(err.message || "Failed to fetch GDELT data.");
+      }
+    }
+
+    function syncUrlWithSeries() {
+      const url = new URL(window.location.href);
+      if (plottedSeries.length > 0) {
+        url.searchParams.set("q", plottedSeries[0].displayLabel.replace(/\s\[(ENG|US)\]$/, ""));
+      } else {
+        url.searchParams.delete("q");
+      }
+      window.history.replaceState({}, "", url.toString());
+    }
+
+    function renderSeriesChips() {
+      seriesList.innerHTML = "";
+      plottedSeries.forEach((s) => {
+        const peak = s.rawPoints.reduce((m, p) => (p.value > m ? p.value : m), 0);
+        const chip = document.createElement("div");
+        chip.className = "series-chip";
+        chip.innerHTML = `
+          <div class="series-chip-left">
+            <span class="series-dot" style="background:${s.color.line}; box-shadow: 0 0 8px ${s.color.line};"></span>
+            <span class="series-label" title="${s.query.replace(/"/g, "&quot;")}">${s.displayLabel}</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="series-meta">${peak.toFixed(3)}%</span>
+            <button class="chip-remove" data-id="${s.id}" title="Remove series">&times;</button>
+          </div>
+        `;
+        seriesList.appendChild(chip);
+      });
+
+      seriesList.querySelectorAll(".chip-remove").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-id");
+          plottedSeries = plottedSeries.filter(s => s.id !== id);
+          plottedSeries.forEach((s, idx) => {
+            s.color = SERIES_PALETTE[idx % SERIES_PALETTE.length];
+          });
+          syncUrlWithSeries();
+          renderSeriesChips();
+          renderChart();
+        });
+      });
+    }
+
+    function updateKpis(primarySmoothed) {
+      if (!primarySmoothed || !primarySmoothed.length) {
+        kpiPeak.textContent = "--";
+        kpiPeakDate.textContent = "--";
+        kpiMean.textContent = "--";
+        kpiPoints.textContent = "0";
+        chartTitle.textContent = "Global Media Frequency";
+        chartSpan.textContent = "2017-01-01 → Present";
+        return;
+      }
+
+      let peakPt = primarySmoothed[0];
+      let sum = 0;
+      for (const pt of primarySmoothed) {
+        sum += pt.value;
+        if (pt.value > peakPt.value) peakPt = pt;
+      }
+      const mean = sum / primarySmoothed.length;
+
+      kpiPeak.textContent = `${peakPt.value.toFixed(3)}%`;
+      kpiPeakDate.textContent = peakPt.date;
+      kpiMean.textContent = `${mean.toFixed(3)}%`;
+      kpiPoints.textContent = primarySmoothed.length.toLocaleString();
+
+      chartTitle.textContent = plottedSeries.map(s => s.displayLabel).join(" vs. ");
+      const firstDate = primarySmoothed[0].date;
+      const lastDate = primarySmoothed[primarySmoothed.length - 1].date;
+      chartSpan.textContent = `${firstDate} → ${lastDate}`;
+    }
+
+    function renderChart() {
+      if (!chart) {
+        chart = echarts.init(document.getElementById("trendChart"));
+      }
+
+      if (!plottedSeries.length) {
+        chart.clear();
+        emptyState.style.display = "flex";
+        updateKpis([]);
+        return;
+      }
+
+      emptyState.style.display = "none";
+
+      const winSize = parseInt(smoothSelect.value, 10) || 1;
+      const useArea = chkAreaFill.checked;
+      const showPeak = chkPeakMarker.checked;
+      const useLog = chkLogScale.checked;
+
+      // Build unified sorted date axis across all active series
+      const dateSet = new Set();
+      const smoothedMaps = plottedSeries.map(s => {
+        const smoothed = computeRollingAverage(s.rawPoints, winSize);
+        const map = new Map();
+        for (const pt of smoothed) {
+          dateSet.add(pt.date);
+          map.set(pt.date, pt.value);
+        }
+        return { series: s, smoothed, map };
+      });
+
+      const allDates = Array.from(dateSet).sort();
+      updateKpis(smoothedMaps[0].smoothed);
+
+      const echartsSeries = smoothedMaps.map(({ series, map }) => {
+        const values = allDates.map(d => {
+          const val = map.has(d) ? map.get(d) : null;
+          if (useLog && (val === null || val <= 0)) return null;
+          return val;
+        });
+
+        return {
+          name: series.displayLabel,
+          type: "line",
+          smooth: winSize > 1 ? 0.18 : false,
+          showSymbol: false,
+          symbol: "circle",
+          symbolSize: 6,
+          sampling: "lttb",
+          lineStyle: {
+            width: 2,
+            color: series.color.line
+          },
+          itemStyle: {
+            color: series.color.line
+          },
+          areaStyle: useArea
+            ? {
+                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                  { offset: 0, color: series.color.areaTop },
+                  { offset: 1, color: series.color.areaBot }
+                ])
+              }
+            : undefined,
+          markPoint: showPeak
+            ? {
+                symbol: "pin",
+                symbolSize: 38,
+                itemStyle: { color: series.color.line },
+                label: {
+                  color: "#121110",
+                  fontFamily: "monospace",
+                  fontSize: 9,
+                  fontWeight: 700,
+                  formatter: (p) => `${Number(p.value).toFixed(2)}%`
+                },
+                data: [{ type: "max", name: "Peak" }]
+              }
+            : undefined,
+          data: values
+        };
+      });
+
+      const option = {
+        backgroundColor: "transparent",
+        animationDuration: 500,
+        tooltip: {
+          trigger: "axis",
+          backgroundColor: "rgba(26, 25, 24, 0.96)",
+          borderColor: "rgba(224, 122, 82, 0.45)",
+          borderWidth: 1,
+          textStyle: {
+            color: "#e8e4df",
+            fontFamily: '"Plus Jakarta Sans", sans-serif',
+            fontSize: 12
+          },
+          axisPointer: {
+            type: "line",
+            lineStyle: {
+              color: "rgba(224, 122, 82, 0.55)",
+              type: "dashed"
+            }
+          },
+          valueFormatter: (val) => (val == null ? "—" : `${Number(val).toFixed(4)}%`)
+        },
+        legend: {
+          show: plottedSeries.length > 1,
+          top: 0,
+          right: 12,
+          textStyle: {
+            color: "#9e9890",
+            fontFamily: '"Plus Jakarta Sans", sans-serif',
+            fontSize: 12
+          }
+        },
+        grid: {
+          top: plottedSeries.length > 1 ? 42 : 24,
+          left: 64,
+          right: 26,
+          bottom: 72
+        },
+        xAxis: {
+          type: "category",
+          data: allDates,
+          boundaryGap: false,
+          axisLine: { lineStyle: { color: "rgba(232, 228, 223, 0.16)" } },
+          axisLabel: {
+            color: "#9e9890",
+            fontFamily: "monospace",
+            fontSize: 11
+          },
+          splitLine: {
+            show: true,
+            lineStyle: { color: "rgba(232, 228, 223, 0.05)" }
+          }
+        },
+        yAxis: {
+          type: useLog ? "log" : "value",
+          name: "% of Global News",
+          nameLocation: "middle",
+          nameGap: 48,
+          nameTextStyle: {
+            color: "#d68c68",
+            fontFamily: "monospace",
+            fontSize: 11
+          },
+          axisLine: { show: false },
+          axisLabel: {
+            color: "#9e9890",
+            fontFamily: "monospace",
+            fontSize: 11,
+            formatter: (v) => `${v}%`
+          },
+          splitLine: {
+            lineStyle: { color: "rgba(232, 228, 223, 0.08)" }
+          }
+        },
+        dataZoom: [
+          {
+            type: "inside",
+            start: 0,
+            end: 100
+          },
+          {
+            type: "slider",
+            height: 24,
+            bottom: 12,
+            borderColor: "rgba(232, 228, 223, 0.14)",
+            backgroundColor: "rgba(18, 17, 16, 0.75)",
+            fillerColor: "rgba(194, 94, 56, 0.22)",
+            handleStyle: {
+              color: "#e07a52",
+              borderColor: "#121110"
+            },
+            dataBackground: {
+              lineStyle: { color: "rgba(214, 140, 104, 0.45)" },
+              areaStyle: { color: "rgba(194, 94, 56, 0.14)" }
+            },
+            textStyle: {
+              color: "#9e9890",
+              fontFamily: "monospace",
+              fontSize: 10
+            }
+          }
+        ],
+        series: echartsSeries
+      };
+
+      chart.setOption(option, true);
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    btnToggleSidebar.addEventListener("click", () => {
+      sidebar.classList.toggle("collapsed");
+      const isCollapsed = sidebar.classList.contains("collapsed");
+      btnToggleSidebar.textContent = isCollapsed ? ">" : "<";
+      btnToggleSidebar.title = isCollapsed ? "Expand Sidebar" : "Collapse Sidebar";
+      setTimeout(() => chart && chart.resize(), 270);
+    });
+
+    window.addEventListener("resize", () => {
+      if (chart) chart.resize();
+    });
+
+    searchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!isFetching) fetchTopicTimeline(topicInput.value, { append: false });
+    });
+
+    btnCompare.addEventListener("click", () => {
+      if (!isFetching) {
+        const val = topicInput.value.trim();
+        if (!val) {
+          showToast("Enter a topic to compare first.");
+          topicInput.focus();
+          return;
+        }
+        fetchTopicTimeline(val, { append: plottedSeries.length > 0 });
+      }
+    });
+
+    btnClearAll.addEventListener("click", () => {
+      plottedSeries = [];
+      syncUrlWithSeries();
+      renderSeriesChips();
+      renderChart();
+    });
+
+    document.querySelectorAll(".preset-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (isFetching) return;
+        const q = btn.getAttribute("data-q");
+        topicInput.value = q;
+        fetchTopicTimeline(q, { append: false });
+      });
+    });
+
+    smoothSelect.addEventListener("change", () => {
+      const val = parseInt(smoothSelect.value, 10);
+      smoothValue.textContent = val === 1 ? "Raw" : `${val}-Day`;
+      renderChart();
+    });
+
+    [chkAreaFill, chkPeakMarker, chkLogScale].forEach(el => {
+      el.addEventListener("change", () => renderChart());
+    });
+
+    btnResetZoom.addEventListener("click", () => {
+      if (!chart || !plottedSeries.length) return;
+      chart.dispatchAction({ type: "dataZoom", start: 0, end: 100 });
+    });
+
+    document.getElementById("btnExportCsv").addEventListener("click", () => {
+      if (!plottedSeries.length) {
+        showToast("Plot a topic before exporting.");
+        return;
+      }
+      const winSize = parseInt(smoothSelect.value, 10) || 1;
+      const dateSet = new Set();
+      const seriesMaps = plottedSeries.map(s => {
+        const rawMap = new Map(s.rawPoints.map(p => [p.date, p.value]));
+        const smoothMap = new Map(computeRollingAverage(s.rawPoints, winSize).map(p => [p.date, p.value]));
+        s.rawPoints.forEach(p => dateSet.add(p.date));
+        return { label: s.displayLabel, rawMap, smoothMap };
+      });
+
+      const dates = Array.from(dateSet).sort();
+      const headers = ["date"];
+      seriesMaps.forEach(s => {
+        headers.push(`"${s.label.replace(/"/g, '""')} (raw %)"`);
+        if (winSize > 1) headers.push(`"${s.label.replace(/"/g, '""')} (${winSize}d avg %)"`);
+      });
+
+      const rows = [headers.join(",")];
+      for (const d of dates) {
+        const cols = [d];
+        seriesMaps.forEach(s => {
+          cols.push(s.rawMap.has(d) ? s.rawMap.get(d) : "");
+          if (winSize > 1) cols.push(s.smoothMap.has(d) ? s.smoothMap.get(d) : "");
+        });
+        rows.push(cols.join(","));
+      }
+
+      const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `gdelt-media-frequency-${Date.now()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported CSV dataset!");
+    });
+
+    document.getElementById("btnExportPng").addEventListener("click", () => {
+      if (!chart || !plottedSeries.length) {
+        showToast("Plot a topic before saving.");
+        return;
+      }
+      const dataUrl = chart.getDataURL({
+        type: "png",
+        pixelRatio: 2,
+        backgroundColor: "#121110"
+      });
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = `gdelt-chart-${Date.now()}.png`;
+      a.click();
+      showToast("Saved chart image (.PNG)!");
+    });
+
+    document.getElementById("btnCopyLink").addEventListener("click", () => {
+      navigator.clipboard.writeText(window.location.href)
+        .then(() => showToast("Shareable link copied!"));
+    });
+
+    // Initial Boot
+    window.addEventListener("DOMContentLoaded", () => {
+      const params = new URLSearchParams(window.location.search);
+      const initialQuery = params.get("q") || "artificial intelligence";
+      topicInput.value = initialQuery;
+      fetchTopicTimeline(initialQuery, { append: false });
+    });
+  </script>
+</body>
+</html>
