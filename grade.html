@@ -1323,10 +1323,10 @@
       "cameo": "Strong visual contrast between frosted, matte raised design elements and deeply mirrored flat background fields.",
       "proof": "A specially made collector coin struck multiple times using polished dies and hand-selected blanks to create mirror-like fields.",
       "business strike": "A standard coin produced at high speed for everyday public circulation rather than special collector sets.",
-      "circulation cameo": "An attractive, natural two-tone look on a worn coin where darker toning in the recessed areas frames lighter, worn high points.",
-      "obverse": "The front or 'heads' side of a coin, which usually bears the primary portrait, monarch, or national emblem.",
-      "reverse": "The back or 'tails' side of a coin, opposite the main portrait."
+      "circulation cameo": "An attractive, natural two-tone look on a worn coin where darker toning in the recessed areas frames lighter, worn high points."
     };
+
+    const EXCLUDED_TERMS = new Set(['obverse', 'obverses', 'reverse', 'reverses']);
 
     // Sort keys longest-first so multi-word phrases ("honest wear") match before single words
     const SORTED_GLOSSARY_KEYS = Object.keys(NUMISMATIC_GLOSSARY).sort((a, b) => b.length - a.length);
@@ -1354,7 +1354,10 @@
       const combinedDict = { ...NUMISMATIC_GLOSSARY };
       if (dynamicGlossary && typeof dynamicGlossary === 'object') {
         for (const [k, v] of Object.entries(dynamicGlossary)) {
-          if (k && v) combinedDict[k.toLowerCase().trim()] = String(v);
+          const normalizedKey = k ? k.toLowerCase().trim() : '';
+          if (normalizedKey && v && !EXCLUDED_TERMS.has(normalizedKey)) {
+            combinedDict[normalizedKey] = String(v);
+          }
         }
       }
 
