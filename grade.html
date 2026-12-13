@@ -501,15 +501,17 @@
       background: linear-gradient(135deg, rgba(194, 94, 56, 0.34) 0%, rgba(34, 32, 30, 0.96) 50%, rgba(194, 94, 56, 0.34) 100%);
       color: #ffffff;
       border: 1.5px solid var(--brick-light);
-      padding: 18px 54px;
+      padding: 18px 46px;
+      min-width: 290px;
+      justify-content: center;
       font-family: var(--font-display);
       font-size: 1.02rem;
       font-weight: 600;
-      letter-spacing: 0.22em;
+      letter-spacing: 0.2em;
       text-transform: uppercase;
       cursor: pointer;
       border-radius: 5px;
-      transition: all 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+      transition: all 0.32s cubic-bezier(0.25, 1, 0.5, 1);
       box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65),
                   0 0 24px rgba(194, 94, 56, 0.28),
                   inset 0 1px 0 rgba(255, 255, 255, 0.14);
@@ -524,6 +526,16 @@
       transition: transform 0.3s ease, color 0.3s ease;
     }
 
+    #grade-btn-label {
+      display: inline-block;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+
+    #grade-btn-label.label-switching {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+
     /* Armed state when both Obverse & Reverse are uploaded */
     .grade-btn:not(:disabled) {
       background: linear-gradient(135deg, rgba(194, 94, 56, 0.52) 0%, rgba(44, 28, 22, 0.96) 50%, rgba(194, 94, 56, 0.52) 100%);
@@ -531,6 +543,15 @@
       box-shadow: 0 10px 32px rgba(0, 0, 0, 0.7),
                   0 0 30px rgba(224, 122, 82, 0.42),
                   inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    /* Armed state when a single side (Obverse Only or Reverse Only) is uploaded */
+    .grade-btn.single-side:not(:disabled) {
+      background: linear-gradient(135deg, rgba(194, 94, 56, 0.36) 0%, rgba(36, 26, 22, 0.96) 50%, rgba(194, 94, 56, 0.36) 100%);
+      border-color: var(--brick-light);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65),
+                  0 0 22px rgba(224, 122, 82, 0.3),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.16);
     }
 
     /* Consistent demo.html hover glow property */
@@ -738,6 +759,12 @@
       color: var(--amber-mint);
     }
 
+    .composite-score-value.partial {
+      font-size: 1.12rem;
+      letter-spacing: 0.1em;
+      color: var(--clay);
+    }
+
     .composite-body {
       font-size: 0.95rem;
       line-height: 1.75;
@@ -747,6 +774,27 @@
 
     .composite-card.graded .composite-body {
       color: var(--text);
+    }
+
+    .composite-prompt-callout {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 20px;
+      background: rgba(194, 94, 56, 0.09);
+      border: 1px dashed rgba(224, 122, 82, 0.45);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.92rem;
+      line-height: 1.6;
+      white-space: normal;
+    }
+
+    .composite-prompt-icon {
+      font-family: var(--font-serif);
+      font-size: 1.35rem;
+      color: var(--brick-light);
+      flex-shrink: 0;
     }
 
     /* ============================================================== */
@@ -897,7 +945,7 @@
       .custom-cursor, .custom-cursor-follower { display: none; }
       .coin-columns { grid-template-columns: 1fr; }
       .grade-flank-line { display: none; }
-      .grade-btn { width: 100%; justify-content: center; padding: 18px 28px; }
+      .grade-btn { width: 100%; min-width: 0; justify-content: center; padding: 18px 28px; }
       .composite-top { flex-direction: column; align-items: flex-start; }
       .composite-score-box { align-items: flex-start; width: 100%; }
     }
@@ -1003,7 +1051,7 @@
       </div>
       <h1>Numismatic Optical Inspection &amp; Grading</h1>
       <p class="subtitle">
-        Upload high-resolution photographs of the obverse and reverse of the same coin for automated Sheldon-scale evaluation. Hover or click any <span class="tech-term" tabindex="0" data-term="Technical Term" data-def="Specialized numismatic grading vocabulary is underlined in orange inside your reports. Hover or click to view a plain-English explanation.">underlined term</span> in a report for an instant explanation.
+        Upload high-resolution photographs of one or both sides of a coin for automated Sheldon-scale evaluation. Hover or click any <span class="tech-term" tabindex="0" data-term="Technical Term" data-def="Specialized numismatic grading vocabulary is underlined in orange inside your reports. Hover or click to view a plain-English explanation.">underlined term</span> in a report for an instant explanation.
       </p>
 
       <!-- Dual-Planchet Caliper Ornament under Title -->
@@ -1088,7 +1136,7 @@
               <span class="grade-pill" id="obverse-grade-badge">PENDING</span>
             </div>
             <div class="report-body" id="obverse-report-body">
-              Upload both the obverse and reverse photographs above and press "Grade Coin" to generate the official obverse surface, strike, and wear evaluation.
+              Upload an obverse photograph above to grade the obverse on its own, or upload both sides to receive a complete coin evaluation.
             </div>
           </div>
         </div>
@@ -1139,7 +1187,7 @@
               <span class="grade-pill" id="reverse-grade-badge">PENDING</span>
             </div>
             <div class="report-body" id="reverse-report-body">
-              Upload both the obverse and reverse photographs above and press "Grade Coin" to generate the official reverse surface, strike, and wear evaluation.
+              Upload a reverse photograph above to grade the reverse on its own, or upload both sides to receive a complete coin evaluation.
             </div>
           </div>
         </div>
@@ -1162,7 +1210,7 @@
 
         <div class="telemetry-bar">
           <span class="telemetry-dot" id="telemetry-dot"></span>
-          <span id="telemetry-status">STATUS: UPLOAD OBVERSE &amp; REVERSE TO ARM GRADER</span>
+          <span id="telemetry-status">STATUS: UPLOAD OBVERSE OR REVERSE TO ARM GRADER</span>
           <span>•</span>
           <span id="rate-limit-status">QUOTA: 1 REQ / 60s</span>
         </div>
@@ -1281,7 +1329,7 @@
       "about good": "A heavily worn grade (AG-3) where the design is mostly smooth and parts of the outer rim blend into the lettering.",
       "details grade": "A designation given to a coin that has a clear level of wear, but cannot receive a standard numerical grade due to cleaning, scratches, or environmental damage.",
       "eye appeal": "The overall visual attractiveness of a coin—combining luster, toning color, strike sharpness, and absence of distracting marks.",
-      "toning": "A natural, thin chemical layer of oxidation that forms on a coin's surface over time, creating colors ranging from warmrusset to rainbow hues.",
+      "toning": "A natural, thin chemical layer of oxidation that forms on a coin's surface over time, creating colors ranging from warm russet to rainbow hues.",
       "artificial toning": "Color rapidly forced onto a coin using chemicals or heat rather than natural aging.",
       "patina": "The natural surface film or mellow color layer that develops on old metal (especially copper and bronze) over decades.",
       "verdigris": "A greenish or bluish-green crusty chemical deposit that forms on copper or bronze coins exposed to moisture and air.",
@@ -1327,9 +1375,6 @@
     };
 
     const EXCLUDED_TERMS = new Set(['obverse', 'obverses', 'reverse', 'reverses']);
-
-    // Sort keys longest-first so multi-word phrases ("honest wear") match before single words
-    const SORTED_GLOSSARY_KEYS = Object.keys(NUMISMATIC_GLOSSARY).sort((a, b) => b.length - a.length);
 
     function escapeHtml(str) {
       return String(str)
@@ -1491,7 +1536,8 @@
     const state = {
       obverse: null,
       reverse: null,
-      isGrading: false
+      isGrading: false,
+      activeMode: 'both'
     };
 
     const gradeBtn = document.getElementById('grade-coin-btn');
@@ -1499,6 +1545,29 @@
     const telemetryDot = document.getElementById('telemetry-dot');
     const telemetryStatus = document.getElementById('telemetry-status');
     const rateLimitStatus = document.getElementById('rate-limit-status');
+
+    let lastButtonLabel = gradeBtnLabel.textContent;
+    let labelSwitchTimer = null;
+
+    function setGradeButtonLabel(newText, instant = false) {
+      if (newText === lastButtonLabel) return;
+      lastButtonLabel = newText;
+      if (labelSwitchTimer) {
+        clearTimeout(labelSwitchTimer);
+        labelSwitchTimer = null;
+      }
+      if (instant) {
+        gradeBtnLabel.textContent = newText;
+        gradeBtnLabel.classList.remove('label-switching');
+        return;
+      }
+      gradeBtnLabel.classList.add('label-switching');
+      labelSwitchTimer = setTimeout(() => {
+        gradeBtnLabel.textContent = newText;
+        gradeBtnLabel.classList.remove('label-switching');
+        labelSwitchTimer = null;
+      }, 120);
+    }
 
     const LOADER_HTML = `
       <div class="gemini-loader-wrap">
@@ -1526,36 +1595,62 @@
 
     function updateControlsState() {
       const remainingSec = getRemainingCooldownSeconds();
-      const bothUploaded = Boolean(state.obverse && state.reverse);
+      const hasObverse = Boolean(state.obverse);
+      const hasReverse = Boolean(state.reverse);
+      const bothUploaded = hasObverse && hasReverse;
+      const anyUploaded = hasObverse || hasReverse;
 
       if (state.isGrading) {
         gradeBtn.disabled = true;
-        gradeBtnLabel.textContent = 'Analyzing Specimen...';
+        gradeBtn.classList.toggle('single-side', state.activeMode !== 'both');
+        const analyzingLabel = state.activeMode === 'obverse'
+          ? 'Analyzing Obverse...'
+          : state.activeMode === 'reverse'
+            ? 'Analyzing Reverse...'
+            : 'Analyzing Specimen...';
+        setGradeButtonLabel(analyzingLabel);
         telemetryDot.className = 'telemetry-dot active';
-        telemetryStatus.textContent = 'STATUS: EXECUTING /API/COINGRADER (INTERACTIONS API)';
+        telemetryStatus.textContent = state.activeMode === 'both'
+          ? 'STATUS: EXECUTING /API/COINGRADER (INTERACTIONS API)'
+          : `STATUS: EXECUTING /API/COINGRADER (${state.activeMode.toUpperCase()} ONLY)`;
         return;
       }
 
       if (remainingSec > 0) {
         gradeBtn.disabled = true;
-        gradeBtnLabel.textContent = `Cooldown (${remainingSec}s)`;
+        gradeBtn.classList.toggle('single-side', anyUploaded && !bothUploaded);
+        setGradeButtonLabel(`Cooldown (${remainingSec}s)`, true);
         telemetryDot.className = 'telemetry-dot cooldown';
         rateLimitStatus.textContent = `RATE LIMIT: WAIT ${remainingSec}s`;
-        telemetryStatus.textContent = bothUploaded
-          ? 'STATUS: SPECIMENS READY // AWAITING COOLDOWN WINDOW'
+        telemetryStatus.textContent = anyUploaded
+          ? 'STATUS: SPECIMEN READY // AWAITING COOLDOWN WINDOW'
           : 'STATUS: RATE LIMIT COOLDOWN ACTIVE';
       } else {
         rateLimitStatus.textContent = 'QUOTA: 1 REQ / 60s (AVAILABLE)';
         if (bothUploaded) {
           gradeBtn.disabled = false;
-          gradeBtnLabel.textContent = 'Grade Coin';
+          gradeBtn.classList.remove('single-side');
+          setGradeButtonLabel('Grade Coin');
           telemetryDot.className = 'telemetry-dot active';
           telemetryStatus.textContent = 'STATUS: BOTH SIDES LOCKED // READY TO GRADE';
+        } else if (hasObverse) {
+          gradeBtn.disabled = false;
+          gradeBtn.classList.add('single-side');
+          setGradeButtonLabel('Grade Obverse Only');
+          telemetryDot.className = 'telemetry-dot active';
+          telemetryStatus.textContent = 'STATUS: OBVERSE LOCKED // READY TO GRADE OBVERSE ONLY';
+        } else if (hasReverse) {
+          gradeBtn.disabled = false;
+          gradeBtn.classList.add('single-side');
+          setGradeButtonLabel('Grade Reverse Only');
+          telemetryDot.className = 'telemetry-dot active';
+          telemetryStatus.textContent = 'STATUS: REVERSE LOCKED // READY TO GRADE REVERSE ONLY';
         } else {
           gradeBtn.disabled = true;
-          gradeBtnLabel.textContent = 'Grade Coin';
+          gradeBtn.classList.remove('single-side');
+          setGradeButtonLabel('Grade Coin');
           telemetryDot.className = 'telemetry-dot';
-          telemetryStatus.textContent = 'STATUS: UPLOAD OBVERSE & REVERSE TO ARM GRADER';
+          telemetryStatus.textContent = 'STATUS: UPLOAD OBVERSE OR REVERSE TO ARM GRADER';
         }
       }
     }
@@ -1686,12 +1781,33 @@
     // ============================================================================
     // 5. EXECUTE GRADING VIA CLOUDFLARE WORKER (/api/coingrader)
     // ============================================================================
+    function buildCompositePromptHtml(missingSide) {
+      const missingLabel = missingSide === 'reverse'
+        ? 'reverse (tails)'
+        : 'obverse (heads)';
+      const gradedLabel = missingSide === 'reverse' ? 'obverse' : 'reverse';
+      return `
+        <div class="composite-prompt-callout">
+          <span class="composite-prompt-icon">⊕</span>
+          <div>
+            Your ${gradedLabel} grading report is ready above. Upload a second photograph of the
+            <strong>${missingLabel}</strong> side and press <strong>Grade Coin</strong> to generate the overall composite Sheldon grade.
+          </div>
+        </div>
+      `;
+    }
+
     gradeBtn.addEventListener('click', async () => {
-      if (!state.obverse || !state.reverse || state.isGrading) return;
+      const hasObverse = Boolean(state.obverse);
+      const hasReverse = Boolean(state.reverse);
+      if ((!hasObverse && !hasReverse) || state.isGrading) return;
       if (getRemainingCooldownSeconds() > 0) return;
+
+      const mode = hasObverse && hasReverse ? 'both' : (hasObverse ? 'obverse' : 'reverse');
 
       hideTermPopover(true);
       state.isGrading = true;
+      state.activeMode = mode;
       updateControlsState();
 
       const obvCard = document.getElementById('obverse-report-card');
@@ -1707,33 +1823,70 @@
       const revBody = document.getElementById('reverse-report-body');
       const compBody = document.getElementById('composite-report-body');
 
-      obvCard.classList.remove('graded');
-      revCard.classList.remove('graded');
+      // Reset relevant cards before request
       compCard.classList.remove('graded');
 
-      obvGradeBadge.textContent = 'ANALYZING...';
-      revGradeBadge.textContent = 'ANALYZING...';
-      compGradeBadge.textContent = '...';
-      compCoinId.textContent = 'SPECIMEN: ANALYZING DIE & PLANCHET...';
+      if (hasObverse) {
+        obvCard.classList.remove('graded');
+        obvGradeBadge.textContent = 'ANALYZING...';
+        obvBody.innerHTML = LOADER_HTML;
+      } else {
+        obvCard.classList.remove('graded');
+        obvGradeBadge.textContent = 'AWAITING';
+        obvBody.textContent = 'No obverse photograph uploaded. Upload the obverse (heads) side above to generate an obverse grading report and unlock the composite grade.';
+      }
 
-      obvBody.innerHTML = LOADER_HTML;
-      revBody.innerHTML = LOADER_HTML;
-      compBody.innerHTML = LOADER_HTML;
+      if (hasReverse) {
+        revCard.classList.remove('graded');
+        revGradeBadge.textContent = 'ANALYZING...';
+        revBody.innerHTML = LOADER_HTML;
+      } else {
+        revCard.classList.remove('graded');
+        revGradeBadge.textContent = 'AWAITING';
+        revBody.textContent = 'No reverse photograph uploaded. Upload the reverse (tails) side above to generate a reverse grading report and unlock the composite grade.';
+      }
+
+      if (mode === 'both') {
+        compGradeBadge.classList.remove('partial');
+        compGradeBadge.textContent = '...';
+        compCoinId.textContent = 'SPECIMEN: ANALYZING DIE & PLANCHET...';
+        compBody.innerHTML = LOADER_HTML;
+      } else {
+        const missingSide = mode === 'obverse' ? 'reverse' : 'obverse';
+        compGradeBadge.classList.add('partial');
+        compGradeBadge.textContent = '1 / 2 SIDES';
+        compCoinId.textContent = `SPECIMEN: ANALYZING ${mode.toUpperCase()} ONLY...`;
+        compBody.innerHTML = `
+          <div class="composite-prompt-callout">
+            <span class="composite-prompt-icon">⊕</span>
+            <div>
+              Inspecting the ${mode} photograph now. To receive an overall composite grade, upload a second photograph showing the
+              <strong>${missingSide === 'reverse' ? 'reverse (tails)' : 'obverse (heads)'}</strong> side.
+            </div>
+          </div>
+        `;
+      }
+
+      // Build payload containing whichever side(s) were submitted
+      const payload = { mode };
+      if (hasObverse) {
+        payload.obverse = {
+          data: state.obverse.base64,
+          mimeType: state.obverse.mimeType
+        };
+      }
+      if (hasReverse) {
+        payload.reverse = {
+          data: state.reverse.base64,
+          mimeType: state.reverse.mimeType
+        };
+      }
 
       try {
         const response = await fetch('/api/coingrader', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            obverse: {
-              data: state.obverse.base64,
-              mimeType: state.obverse.mimeType
-            },
-            reverse: {
-              data: state.reverse.base64,
-              mimeType: state.reverse.mimeType
-            }
-          })
+          body: JSON.stringify(payload)
         });
 
         const result = await response.json();
@@ -1761,39 +1914,67 @@
           }
         }
 
-        // Populate Obverse Report under Obverse Upload (with orange-underlined technical terms)
-        obvGradeBadge.textContent = result.obverseGrade || 'GRADED';
-        obvBody.innerHTML = formatReportWithTechnicalTerms(
-          result.obverseReport || 'No obverse report returned.',
-          dynamicGlossary
-        );
-        obvCard.classList.add('graded');
+        // Populate Obverse Report if obverse was submitted
+        if (hasObverse) {
+          obvGradeBadge.textContent = result.obverseGrade || 'GRADED';
+          obvBody.innerHTML = formatReportWithTechnicalTerms(
+            result.obverseReport || 'No obverse report returned.',
+            dynamicGlossary
+          );
+          obvCard.classList.add('graded');
+        }
 
-        // Populate Reverse Report under Reverse Upload (with orange-underlined technical terms)
-        revGradeBadge.textContent = result.reverseGrade || 'GRADED';
-        revBody.innerHTML = formatReportWithTechnicalTerms(
-          result.reverseReport || 'No reverse report returned.',
-          dynamicGlossary
-        );
-        revCard.classList.add('graded');
+        // Populate Reverse Report if reverse was submitted
+        if (hasReverse) {
+          revGradeBadge.textContent = result.reverseGrade || 'GRADED';
+          revBody.innerHTML = formatReportWithTechnicalTerms(
+            result.reverseReport || 'No reverse report returned.',
+            dynamicGlossary
+          );
+          revCard.classList.add('graded');
+        }
 
-        // Populate Composite Grade under both columns (Specimen only, no model name)
-        compGradeBadge.textContent = result.compositeGrade || 'GRADED';
-        compCoinId.textContent = `SPECIMEN: ${(result.coinIdentification || 'Standard Numismatic Specimen').toUpperCase()}`;
-        compBody.innerHTML = formatReportWithTechnicalTerms(
-          result.compositeReport || 'No composite report returned.',
-          dynamicGlossary
-        );
-        compCard.classList.add('graded');
+        // Populate Composite Grade (full synthesis if both sides, prompt if single side)
+        if (mode === 'both') {
+          compGradeBadge.classList.remove('partial');
+          compGradeBadge.textContent = result.compositeGrade || 'GRADED';
+          compCoinId.textContent = `SPECIMEN: ${(result.coinIdentification || 'Standard Numismatic Specimen').toUpperCase()}`;
+          compBody.innerHTML = formatReportWithTechnicalTerms(
+            result.compositeReport || 'No composite report returned.',
+            dynamicGlossary
+          );
+          compCard.classList.add('graded');
+        } else {
+          const missingSide = mode === 'obverse' ? 'reverse' : 'obverse';
+          compGradeBadge.classList.add('partial');
+          compGradeBadge.textContent = '1 / 2 SIDES';
+          compCoinId.textContent = result.coinIdentification
+            ? `SPECIMEN: ${result.coinIdentification.toUpperCase()} (${mode.toUpperCase()} ONLY)`
+            : `SPECIMEN: ${mode.toUpperCase()} GRADED — ${missingSide.toUpperCase()} REQUIRED`;
+          compBody.innerHTML = buildCompositePromptHtml(missingSide);
+          compCard.classList.remove('graded');
+        }
 
       } catch (err) {
-        obvGradeBadge.textContent = 'ERROR';
-        revGradeBadge.textContent = 'ERROR';
-        compGradeBadge.textContent = 'HALTED';
-        compCoinId.textContent = 'SPECIMEN: EVALUATION INTERRUPTED';
-        obvBody.textContent = `Grading pipeline halted: ${err.message}`;
-        revBody.textContent = `Grading pipeline halted: ${err.message}`;
-        compBody.textContent = `Unable to compute composite grade: ${err.message}`;
+        if (hasObverse) {
+          obvGradeBadge.textContent = 'ERROR';
+          obvBody.textContent = `Grading pipeline halted: ${err.message}`;
+        }
+        if (hasReverse) {
+          revGradeBadge.textContent = 'ERROR';
+          revBody.textContent = `Grading pipeline halted: ${err.message}`;
+        }
+        if (mode === 'both') {
+          compGradeBadge.classList.remove('partial');
+          compGradeBadge.textContent = 'HALTED';
+          compCoinId.textContent = 'SPECIMEN: EVALUATION INTERRUPTED';
+          compBody.textContent = `Unable to compute composite grade: ${err.message}`;
+        } else {
+          compGradeBadge.classList.add('partial');
+          compGradeBadge.textContent = 'HALTED';
+          compCoinId.textContent = 'SPECIMEN: EVALUATION INTERRUPTED';
+          compBody.textContent = `Single-side evaluation halted: ${err.message}. Upload both sides to compute a composite grade.`;
+        }
       } finally {
         state.isGrading = false;
         updateControlsState();
