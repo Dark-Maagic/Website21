@@ -488,21 +488,32 @@
     .grade-flank-line {
       height: 1px;
       width: 110px;
-      background: linear-gradient(90deg, transparent, var(--brick-light));
-      opacity: 0.65;
+      background: linear-gradient(90deg, transparent, rgba(232, 228, 223, 0.3));
+      opacity: 0.4;
+      transition: all 0.35s ease;
     }
 
     .grade-flank-line.right {
-      background: linear-gradient(90deg, var(--brick-light), transparent);
+      background: linear-gradient(90deg, rgba(232, 228, 223, 0.3), transparent);
+    }
+
+    .action-deck.armed .grade-flank-line {
+      background: linear-gradient(90deg, transparent, var(--amber-mint));
+      opacity: 0.95;
+      box-shadow: 0 0 12px rgba(224, 122, 82, 0.5);
+    }
+
+    .action-deck.armed .grade-flank-line.right {
+      background: linear-gradient(90deg, var(--amber-mint), transparent);
     }
 
     .grade-btn {
       position: relative;
-      background: linear-gradient(135deg, rgba(194, 94, 56, 0.34) 0%, rgba(34, 32, 30, 0.96) 50%, rgba(194, 94, 56, 0.34) 100%);
-      color: #ffffff;
-      border: 1.5px solid var(--brick-light);
+      background: linear-gradient(135deg, rgba(36, 34, 32, 0.92) 0%, rgba(24, 23, 22, 0.96) 100%);
+      color: rgba(232, 228, 223, 0.5);
+      border: 1.5px solid rgba(232, 228, 223, 0.16);
       padding: 18px 46px;
-      min-width: 290px;
+      min-width: 300px;
       justify-content: center;
       font-family: var(--font-display);
       font-size: 1.02rem;
@@ -512,18 +523,16 @@
       cursor: pointer;
       border-radius: 5px;
       transition: all 0.32s cubic-bezier(0.25, 1, 0.5, 1);
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65),
-                  0 0 24px rgba(194, 94, 56, 0.28),
-                  inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
       display: inline-flex;
       align-items: center;
       gap: 14px;
     }
 
     .grade-btn .diamond-accent {
-      color: var(--brick-light);
+      color: rgba(232, 228, 223, 0.32);
       font-size: 0.95rem;
-      transition: transform 0.3s ease, color 0.3s ease;
+      transition: transform 0.3s ease, color 0.3s ease, text-shadow 0.3s ease;
     }
 
     #grade-btn-label {
@@ -536,47 +545,59 @@
       transform: translateY(3px);
     }
 
-    /* Armed state when both Obverse & Reverse are uploaded */
+    /* Illuminated armed state whenever 1 OR 2 sides are uploaded */
+    .grade-btn.armed,
     .grade-btn:not(:disabled) {
-      background: linear-gradient(135deg, rgba(194, 94, 56, 0.52) 0%, rgba(44, 28, 22, 0.96) 50%, rgba(194, 94, 56, 0.52) 100%);
+      background: linear-gradient(135deg, rgba(194, 94, 56, 0.56) 0%, rgba(46, 28, 21, 0.96) 50%, rgba(194, 94, 56, 0.56) 100%);
       border-color: var(--amber-mint);
+      color: #ffffff;
+      opacity: 1;
       box-shadow: 0 10px 32px rgba(0, 0, 0, 0.7),
-                  0 0 30px rgba(224, 122, 82, 0.42),
-                  inset 0 1px 0 rgba(255, 255, 255, 0.22);
+                  0 0 32px rgba(224, 122, 82, 0.48),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.24);
     }
 
-    /* Armed state when a single side (Obverse Only or Reverse Only) is uploaded */
-    .grade-btn.single-side:not(:disabled) {
-      background: linear-gradient(135deg, rgba(194, 94, 56, 0.36) 0%, rgba(36, 26, 22, 0.96) 50%, rgba(194, 94, 56, 0.36) 100%);
-      border-color: var(--brick-light);
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65),
-                  0 0 22px rgba(224, 122, 82, 0.3),
-                  inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    .grade-btn.armed .diamond-accent,
+    .grade-btn:not(:disabled) .diamond-accent {
+      color: var(--amber-mint);
+      text-shadow: 0 0 10px rgba(220, 163, 106, 0.65);
     }
 
     /* Consistent demo.html hover glow property */
     .grade-btn:hover:not(:disabled) {
-      background: var(--card-bg);
-      border-color: var(--brick);
-      color: var(--brick-light);
+      background: linear-gradient(135deg, rgba(214, 108, 64, 0.66) 0%, rgba(56, 32, 24, 0.98) 50%, rgba(214, 108, 64, 0.66) 100%);
+      border-color: #f0be88;
+      color: #ffffff;
       transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(194, 94, 56, 0.25),
-                  0 0 36px rgba(194, 94, 56, 0.45);
+      box-shadow: 0 8px 26px rgba(194, 94, 56, 0.35),
+                  0 0 42px rgba(224, 122, 82, 0.6);
     }
 
     .grade-btn:hover:not(:disabled) .diamond-accent {
-      transform: rotate(45deg) scale(1.15);
-      color: var(--amber-mint);
+      transform: rotate(45deg) scale(1.18);
+      color: #fff0dc;
     }
 
-    .grade-btn:disabled {
-      opacity: 0.68;
+    /* Muted disabled state (0 images uploaded or cooldown active) */
+    .grade-btn:disabled:not(.grading) {
+      background: linear-gradient(135deg, rgba(36, 34, 32, 0.85) 0%, rgba(24, 23, 22, 0.94) 100%);
+      opacity: 0.58;
       cursor: not-allowed;
-      border-color: rgba(224, 122, 82, 0.42);
-      color: rgba(232, 228, 223, 0.8);
+      border-color: rgba(232, 228, 223, 0.16);
+      color: rgba(232, 228, 223, 0.5);
       transform: none;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45),
-                  0 0 14px rgba(194, 94, 56, 0.14);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
+    }
+
+    .grade-btn:disabled:not(.grading) .diamond-accent {
+      color: rgba(232, 228, 223, 0.3);
+      text-shadow: none;
+    }
+
+    .grade-btn.grading:disabled {
+      cursor: wait;
+      opacity: 0.92;
+      transform: none;
     }
 
     .telemetry-bar {
@@ -1197,7 +1218,7 @@
       <!-- ============================================================== -->
       <!-- CENTER ACTION DECK: STANDOUT GRADE COIN BUTTON & TELEMETRY     -->
       <!-- ============================================================== -->
-      <div class="action-deck">
+      <div class="action-deck" id="action-deck">
         <div class="grade-btn-wrapper">
           <div class="grade-flank-line"></div>
           <button type="button" class="grade-btn" id="grade-coin-btn" disabled>
@@ -1532,6 +1553,7 @@
     // ============================================================================
     const COOLDOWN_MS = 60 * 1000;
     const STORAGE_KEY = 'coingrader_last_request_ts';
+    let memoryLastRequestTs = 0;
 
     const state = {
       obverse: null,
@@ -1540,6 +1562,7 @@
       activeMode: 'both'
     };
 
+    const actionDeck = document.getElementById('action-deck');
     const gradeBtn = document.getElementById('grade-coin-btn');
     const gradeBtnLabel = document.getElementById('grade-btn-label');
     const telemetryDot = document.getElementById('telemetry-dot');
@@ -1580,8 +1603,17 @@
       </div>
     `;
 
+    function readLastRequestTs() {
+      try {
+        const stored = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
+        return Math.max(Number.isFinite(stored) ? stored : 0, memoryLastRequestTs);
+      } catch (_) {
+        return memoryLastRequestTs;
+      }
+    }
+
     function getRemainingCooldownSeconds() {
-      const lastTs = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
+      const lastTs = readLastRequestTs();
       if (!lastTs) return 0;
       const elapsed = Date.now() - lastTs;
       return elapsed < COOLDOWN_MS ? Math.ceil((COOLDOWN_MS - elapsed) / 1000) : 0;
@@ -1589,7 +1621,12 @@
 
     function setCooldownFromNow(seconds = 60) {
       const targetLastTs = Date.now() - (COOLDOWN_MS - seconds * 1000);
-      localStorage.setItem(STORAGE_KEY, String(targetLastTs));
+      memoryLastRequestTs = targetLastTs;
+      try {
+        localStorage.setItem(STORAGE_KEY, String(targetLastTs));
+      } catch (_) {
+        // Fallback to in-memory timestamp if storage is restricted
+      }
       updateControlsState();
     }
 
@@ -1602,7 +1639,8 @@
 
       if (state.isGrading) {
         gradeBtn.disabled = true;
-        gradeBtn.classList.toggle('single-side', state.activeMode !== 'both');
+        gradeBtn.classList.add('armed', 'grading');
+        actionDeck.classList.add('armed');
         const analyzingLabel = state.activeMode === 'obverse'
           ? 'Analyzing Obverse...'
           : state.activeMode === 'reverse'
@@ -1616,45 +1654,58 @@
         return;
       }
 
+      gradeBtn.classList.remove('grading');
+
       if (remainingSec > 0) {
         gradeBtn.disabled = true;
-        gradeBtn.classList.toggle('single-side', anyUploaded && !bothUploaded);
+        gradeBtn.classList.remove('armed');
+        actionDeck.classList.remove('armed');
         setGradeButtonLabel(`Cooldown (${remainingSec}s)`, true);
         telemetryDot.className = 'telemetry-dot cooldown';
         rateLimitStatus.textContent = `RATE LIMIT: WAIT ${remainingSec}s`;
         telemetryStatus.textContent = anyUploaded
           ? 'STATUS: SPECIMEN READY // AWAITING COOLDOWN WINDOW'
           : 'STATUS: RATE LIMIT COOLDOWN ACTIVE';
+        return;
+      }
+
+      rateLimitStatus.textContent = 'QUOTA: 1 REQ / 60s (AVAILABLE)';
+
+      if (bothUploaded) {
+        gradeBtn.disabled = false;
+        gradeBtn.removeAttribute('disabled');
+        gradeBtn.classList.add('armed');
+        actionDeck.classList.add('armed');
+        setGradeButtonLabel('Grade Coin');
+        telemetryDot.className = 'telemetry-dot active';
+        telemetryStatus.textContent = 'STATUS: BOTH SIDES LOCKED // READY TO GRADE';
+      } else if (hasObverse) {
+        gradeBtn.disabled = false;
+        gradeBtn.removeAttribute('disabled');
+        gradeBtn.classList.add('armed');
+        actionDeck.classList.add('armed');
+        setGradeButtonLabel('Grade Obverse Only');
+        telemetryDot.className = 'telemetry-dot active';
+        telemetryStatus.textContent = 'STATUS: OBVERSE LOCKED // READY TO GRADE OBVERSE ONLY';
+      } else if (hasReverse) {
+        gradeBtn.disabled = false;
+        gradeBtn.removeAttribute('disabled');
+        gradeBtn.classList.add('armed');
+        actionDeck.classList.add('armed');
+        setGradeButtonLabel('Grade Reverse Only');
+        telemetryDot.className = 'telemetry-dot active';
+        telemetryStatus.textContent = 'STATUS: REVERSE LOCKED // READY TO GRADE REVERSE ONLY';
       } else {
-        rateLimitStatus.textContent = 'QUOTA: 1 REQ / 60s (AVAILABLE)';
-        if (bothUploaded) {
-          gradeBtn.disabled = false;
-          gradeBtn.classList.remove('single-side');
-          setGradeButtonLabel('Grade Coin');
-          telemetryDot.className = 'telemetry-dot active';
-          telemetryStatus.textContent = 'STATUS: BOTH SIDES LOCKED // READY TO GRADE';
-        } else if (hasObverse) {
-          gradeBtn.disabled = false;
-          gradeBtn.classList.add('single-side');
-          setGradeButtonLabel('Grade Obverse Only');
-          telemetryDot.className = 'telemetry-dot active';
-          telemetryStatus.textContent = 'STATUS: OBVERSE LOCKED // READY TO GRADE OBVERSE ONLY';
-        } else if (hasReverse) {
-          gradeBtn.disabled = false;
-          gradeBtn.classList.add('single-side');
-          setGradeButtonLabel('Grade Reverse Only');
-          telemetryDot.className = 'telemetry-dot active';
-          telemetryStatus.textContent = 'STATUS: REVERSE LOCKED // READY TO GRADE REVERSE ONLY';
-        } else {
-          gradeBtn.disabled = true;
-          gradeBtn.classList.remove('single-side');
-          setGradeButtonLabel('Grade Coin');
-          telemetryDot.className = 'telemetry-dot';
-          telemetryStatus.textContent = 'STATUS: UPLOAD OBVERSE OR REVERSE TO ARM GRADER';
-        }
+        gradeBtn.disabled = true;
+        gradeBtn.classList.remove('armed');
+        actionDeck.classList.remove('armed');
+        setGradeButtonLabel('Grade Coin');
+        telemetryDot.className = 'telemetry-dot';
+        telemetryStatus.textContent = 'STATUS: UPLOAD OBVERSE OR REVERSE TO ARM GRADER';
       }
     }
 
+    updateControlsState();
     setInterval(updateControlsState, 500);
 
     // ============================================================================
@@ -1666,33 +1717,7 @@
         reader.onerror = () => reject(new Error('Failed to read image file.'));
         reader.onload = (e) => {
           const dataUrl = e.target.result;
-          const img = new Image();
-          img.onload = () => {
-            const maxDim = 1500;
-            let { width, height } = img;
-            if (width > maxDim || height > maxDim) {
-              const scale = maxDim / Math.max(width, height);
-              width = Math.round(width * scale);
-              height = Math.round(height * scale);
-            }
-            const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, width, height);
-
-            const outputMime = 'image/jpeg';
-            const compressedDataUrl = canvas.toDataURL(outputMime, 0.9);
-            const base64 = compressedDataUrl.split(',')[1];
-            resolve({
-              base64,
-              mimeType: outputMime,
-              previewUrl: compressedDataUrl,
-              name: file.name,
-              dimensions: `${width}×${height}`
-            });
-          };
-          img.onerror = () => {
+          const fallbackResolve = () => {
             const parts = String(dataUrl).split(',');
             const mimeMatch = parts[0].match(/:(.*?);/);
             resolve({
@@ -1703,6 +1728,38 @@
               dimensions: `${Math.round(file.size / 1024)} KB`
             });
           };
+
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const maxDim = 1500;
+              let { width, height } = img;
+              if (width > maxDim || height > maxDim) {
+                const scale = maxDim / Math.max(width, height);
+                width = Math.round(width * scale);
+                height = Math.round(height * scale);
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, width, height);
+
+              const outputMime = 'image/jpeg';
+              const compressedDataUrl = canvas.toDataURL(outputMime, 0.9);
+              const base64 = compressedDataUrl.split(',')[1];
+              resolve({
+                base64,
+                mimeType: outputMime,
+                previewUrl: compressedDataUrl,
+                name: file.name,
+                dimensions: `${width}×${height}`
+              });
+            } catch (_) {
+              fallbackResolve();
+            }
+          };
+          img.onerror = fallbackResolve;
           img.src = dataUrl;
         };
         reader.readAsDataURL(file);
@@ -1719,7 +1776,12 @@
       const card = document.getElementById(`${side}-upload-card`);
 
       async function handleFile(file) {
-        if (!file || !file.type.startsWith('image/')) return;
+        const isImageFile = file && (
+          (file.type && file.type.startsWith('image/')) ||
+          /\.(jpe?g|png|webp|heic|heif|gif|bmp|avif)$/i.test(file.name || '')
+        );
+        if (!isImageFile) return;
+
         status.textContent = 'Processing...';
         try {
           const processed = await processUploadedImage(file);
