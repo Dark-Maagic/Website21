@@ -784,13 +784,18 @@
       </div>
 
       <div class="works-list">
-        <div class="work-item" 
-             data-title="Church of Christ the Worker" 
-             data-desc="UNESCO World Heritage site featuring undulating reinforced brick walls and Gaussian catenary vaults."
-             data-img="https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1000&q=80">
-          <img class="work-thumb" src="https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=200&q=70" alt="Church of Atlántida thumbnail" />
-          <span class="work-name">Church of Atlántida</span>
-          <span class="work-tag">Double Curvature</span>
+        <!-- Numismatic Optical Grader -->
+        <div class="work-item"
+             data-title="Numismatic Optical Grader"
+             data-desc="Automated Sheldon-scale (1–70) coin inspection tool powered by the Gemini Interactions API. Upload obverse, reverse, or dual-sided photographs for individual and composite grading reports with interactive glossary tooltips."
+             data-img="Images/ProofSilverEagleObverse.jpg"
+             data-modal-fit="contain"
+             data-modal-bg="#181818"
+             data-link="/grade.html"
+             data-btn-text="Launch Grader →">
+          <img class="work-thumb" src="Images/ProofSilverEagleObverse.jpg" alt="Proof American Silver Eagle obverse" />
+          <span class="work-name">Numismatic Optical Grader</span>
+          <span class="work-tag">Optical Inspection &amp; AI</span>
         </div>
 
         <!-- Media Frequency Explorer -->
@@ -972,7 +977,10 @@ data-img="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='
         document.getElementById('modal-title').textContent = item.getAttribute('data-title');
         document.getElementById('modal-desc').textContent = item.getAttribute('data-desc');
         document.getElementById('modal-tag').textContent = item.querySelector('.work-tag').textContent;
-        document.getElementById('modal-img').src = item.getAttribute('data-img');
+        const modalImg = document.getElementById('modal-img');
+        modalImg.src = item.getAttribute('data-img');
+        modalImg.style.objectFit = item.getAttribute('data-modal-fit') || 'cover';
+        modalImg.style.backgroundColor = item.getAttribute('data-modal-bg') || '';
         
         const actionContainer = document.getElementById('modal-action-container');
         actionContainer.innerHTML = '';
