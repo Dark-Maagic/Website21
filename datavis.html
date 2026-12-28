@@ -126,8 +126,8 @@
       top: 15px;
       left: calc(var(--panel-width) - 40px);
       z-index: 50;
-      width: 22px;
-      height: 22px;
+      width: 24px;
+      height: 24px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -150,11 +150,16 @@
       border-color: var(--accent);
     }
 
+    /* Cleanly dock inside the toolbar's left gutter when collapsed */
     .sidebar.collapsed + .sidebar-toggle-btn {
-      left: 12px;
-      top: 62px;
-      background: var(--bg-card);
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+      left: 14px;
+      top: 13px;
+      background: var(--bg-dark);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+    }
+
+    .sidebar.collapsed ~ .viewport-stage .viewport-toolbar {
+      padding-left: 48px;
     }
 
     /* Sidebar */
@@ -291,6 +296,7 @@
       user-select: none;
       transition: all 0.25s cubic-bezier(0.25, 1, 0.5, 1);
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+      text-decoration: none;
     }
 
     .btn:hover:not(:disabled),
@@ -421,6 +427,17 @@
       border-radius: 6px;
       padding: 7px 10px;
       font-size: 0.78rem;
+      cursor: pointer;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    .series-chip:hover {
+      border-color: rgba(232, 228, 223, 0.28);
+    }
+
+    .series-chip.active-kpi {
+      border-color: var(--accent);
+      background: rgba(224, 122, 82, 0.08);
     }
 
     .series-chip-left {
@@ -553,6 +570,8 @@
       gap: 14px;
       z-index: 10;
       flex-wrap: wrap;
+      min-height: 50px;
+      transition: padding-left 0.25s ease;
     }
 
     .toolbar-group {
@@ -565,19 +584,22 @@
     .kpi-strip {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
     .kpi-badge {
       font-family: monospace;
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       background: var(--bg-dark);
       padding: 4px 9px;
       border-radius: 4px;
       border: 1px solid var(--bg-card-border);
       color: var(--text-muted);
       white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .kpi-badge strong {
@@ -585,12 +607,30 @@
       font-weight: 600;
     }
 
+    .kpi-series-badge {
+      font-family: var(--font-sans);
+      font-weight: 600;
+      color: var(--text);
+      max-width: 170px;
+      display: none;
+    }
+
+    .kpi-series-badge.visible {
+      display: inline-flex;
+    }
+
+    .kpi-series-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     /* Chart Area */
     .chart-stage {
       flex: 1;
       display: flex;
       flex-direction: column;
-      padding: 22px 26px 18px;
+      padding: 20px 26px 18px;
       position: relative;
       z-index: 2;
       min-height: 0;
@@ -600,7 +640,7 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       gap: 16px;
       flex-wrap: wrap;
     }
@@ -622,11 +662,24 @@
       color: var(--text);
     }
 
+    .chart-meta-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+    }
+
     .chart-subtitle {
       font-family: monospace;
       font-size: 0.74rem;
       color: var(--text-muted);
       letter-spacing: 0.04em;
+    }
+
+    .chart-hint {
+      font-size: 0.69rem;
+      color: var(--clay);
+      opacity: 0.85;
     }
 
     .chart-card {
@@ -647,6 +700,7 @@
       width: 100%;
       flex: 1;
       min-height: 260px;
+      cursor: crosshair;
     }
 
     .empty-state {
@@ -674,6 +728,274 @@
       color: var(--text-muted);
       max-width: 440px;
       line-height: 1.6;
+    }
+
+    /* Event / Headline Context Drawer */
+    .event-drawer {
+      position: absolute;
+      right: 26px;
+      bottom: 20px;
+      width: min(410px, calc(100% - 52px));
+      max-height: min(470px, calc(100% - 90px));
+      background: rgba(24, 23, 22, 0.96);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(224, 122, 82, 0.42);
+      border-radius: 10px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72);
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateY(18px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+
+    .event-drawer.open {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .event-drawer-header {
+      padding: 12px 14px 10px;
+      border-bottom: 1px solid var(--bg-card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      background: rgba(18, 17, 16, 0.6);
+    }
+
+    .event-header-meta {
+      min-width: 0;
+    }
+
+    .event-eyebrow {
+      font-family: monospace;
+      font-size: 0.67rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--clay);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 3px;
+    }
+
+    .event-pill {
+      background: rgba(224, 122, 82, 0.16);
+      color: var(--brick-light);
+      border: 1px solid rgba(224, 122, 82, 0.35);
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 0.61rem;
+      letter-spacing: 0.06em;
+    }
+
+    .event-title {
+      font-family: var(--font-serif);
+      font-size: 1.1rem;
+      font-weight: 400;
+      color: var(--text);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .event-close-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1.1rem;
+      line-height: 1;
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+
+    .event-close-btn:hover {
+      color: var(--text);
+      border-color: var(--bg-card-border);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .event-drawer-controls {
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid rgba(232, 228, 223, 0.07);
+      background: rgba(0, 0, 0, 0.18);
+    }
+
+    .event-drawer-body {
+      padding: 12px 14px 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.78rem;
+      line-height: 1.45;
+    }
+
+    .event-loading-bar {
+      width: 100%;
+      height: 4px;
+      background: var(--bg-dark);
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+      margin: 6px 0 4px;
+    }
+
+    .dominant-story-card {
+      background: rgba(194, 94, 56, 0.12);
+      border: 1px solid rgba(224, 122, 82, 0.35);
+      border-radius: 6px;
+      padding: 10px 11px;
+    }
+    .why-spiked-card {
+  background: rgba(232, 228, 223, 0.04);
+  border: 1px solid rgba(214, 140, 104, 0.28);
+  border-left: 3px solid var(--brick-light);
+  border-radius: 6px;
+  padding: 9px 11px;
+}
+
+.why-spiked-label {
+  font-family: monospace;
+  font-size: 0.63rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--clay);
+  margin-bottom: 3px;
+}
+
+.why-spiked-text {
+  color: var(--text);
+  font-size: 0.79rem;
+  line-height: 1.45;
+}
+    .dominant-label {
+      font-family: monospace;
+      font-size: 0.64rem;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--brick-light);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .dominant-headline {
+      color: var(--text);
+      font-weight: 500;
+      font-size: 0.82rem;
+      text-decoration: none;
+      display: block;
+      line-height: 1.38;
+    }
+
+    .dominant-headline:hover {
+      color: var(--brick-light);
+      text-decoration: underline;
+    }
+
+    .keyword-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 7px;
+    }
+
+    .keyword-tag {
+      font-family: monospace;
+      font-size: 0.62rem;
+      color: var(--clay);
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(214, 140, 104, 0.25);
+      padding: 1px 6px;
+      border-radius: 99px;
+    }
+
+    .headline-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .headline-item {
+      padding: 7px 9px;
+      border-radius: 5px;
+      background: rgba(0, 0, 0, 0.26);
+      border: 1px solid rgba(232, 228, 223, 0.08);
+      transition: border-color 0.2s;
+    }
+
+    .headline-item:hover {
+      border-color: rgba(224, 122, 82, 0.4);
+    }
+
+    .headline-link {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.77rem;
+      line-height: 1.35;
+      display: block;
+    }
+
+    .headline-link:hover {
+      color: var(--brick-light);
+    }
+
+    .headline-meta {
+      font-family: monospace;
+      font-size: 0.64rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .event-fallback-note {
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      line-height: 1.5;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px dashed rgba(232, 228, 223, 0.16);
+      border-radius: 6px;
+      padding: 9px 10px;
+    }
+
+    .event-external-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .event-source-foot {
+      font-family: monospace;
+      font-size: 0.63rem;
+      color: var(--text-muted);
+      opacity: 0.85;
+      padding-top: 2px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     /* Progress Overlay — Matches converter.html */
@@ -814,12 +1136,27 @@
       .sidebar-toggle-btn {
         display: none;
       }
+      .sidebar.collapsed ~ .viewport-stage .viewport-toolbar {
+        padding-left: 20px;
+      }
       .chart-stage {
         padding: 16px;
         min-height: 480px;
       }
+      .chart-meta-right {
+        align-items: flex-start;
+      }
       .chart-card {
         min-height: 380px;
+      }
+      .event-drawer {
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        width: auto;
+        max-height: 70vh;
+        z-index: 900;
       }
     }
   </style>
@@ -921,14 +1258,13 @@
       <section>
         <div class="section-title">1. Topic Search (GDELT 2017–Present)</div>
         <div class="card">
-          <!-- Mode Toggle makes Single vs Compare immediately clear -->
           <div class="mode-toggle" role="tablist" aria-label="Plot Mode">
             <button type="button" class="mode-btn active" id="btnModeSingle">Single Topic</button>
             <button type="button" class="mode-btn" id="btnModeCompare">Compare Mode</button>
           </div>
 
           <div class="compare-banner" id="compareBanner">
-            <strong>Compare Mode Active:</strong> Search another topic or click any preset below to overlay it on the same chart (up to 4 lines).
+            <strong>Compare Mode Active:</strong> Search another topic or click any preset below to overlay it on the same chart (up to 4 lines). Click a chip to focus its KPIs.
           </div>
 
           <form id="searchForm">
@@ -1038,6 +1374,10 @@
       <!-- Top Metrics & Quick Toolbar -->
       <div class="viewport-toolbar">
         <div class="kpi-strip">
+          <span class="kpi-badge kpi-series-badge" id="kpiSeriesBadge" title="Metrics shown for this series">
+            <span class="series-dot" id="kpiSeriesDot"></span>
+            <span class="kpi-series-text" id="kpiSeriesLabel"></span>
+          </span>
           <span class="kpi-badge">Peak: <strong id="kpiPeak">--</strong></span>
           <span class="kpi-badge">Peak Date: <strong id="kpiPeakDate">--</strong></span>
           <span class="kpi-badge">Mean Share: <strong id="kpiMean">--</strong></span>
@@ -1045,6 +1385,7 @@
         </div>
 
         <div class="toolbar-group">
+          <button class="btn btn-sm btn-accent" id="btnInspectPeak" disabled>Inspect Peak</button>
           <button class="btn btn-sm" id="btnResetZoom">Reset Zoom</button>
         </div>
       </div>
@@ -1056,7 +1397,10 @@
             <span class="eyebrow">GDELT DOC 2.0 • Normalized Media Share (%)</span>
             <h1 id="chartTitle">Global Media Frequency</h1>
           </div>
-          <div class="chart-subtitle" id="chartSpan">2017-01-01 → Present</div>
+          <div class="chart-meta-right">
+            <div class="chart-subtitle" id="chartSpan">2017-01-01 → Present</div>
+            <div class="chart-hint" id="chartHint">Click any day on the chart to inspect headlines</div>
+          </div>
         </div>
 
         <div class="chart-card">
@@ -1067,6 +1411,24 @@
           </div>
         </div>
       </div>
+
+      <!-- Event / Headline Inspector Drawer -->
+      <aside class="event-drawer" id="eventDrawer" aria-label="Event Headline Inspector">
+        <div class="event-drawer-header">
+          <div class="event-header-meta">
+            <div class="event-eyebrow">
+              <span class="series-dot" id="eventDot" style="width:7px;height:7px;"></span>
+              <span id="eventDateLabel">YYYY-MM-DD</span>
+              <span id="eventShareLabel">--%</span>
+              <span class="event-pill" id="eventKindPill" style="display:none;">Peak</span>
+            </div>
+            <div class="event-title" id="eventTopicTitle">Event Context</div>
+          </div>
+          <button class="event-close-btn" id="btnCloseEventDrawer" title="Close Inspector">&times;</button>
+        </div>
+        <div class="event-drawer-controls" id="eventControls"></div>
+        <div class="event-drawer-body" id="eventBody"></div>
+      </aside>
 
       <!-- Loading Overlay -->
       <div class="progress-overlay" id="progressOverlay">
@@ -1097,10 +1459,11 @@
   <script>
     // =========================================================================
     // CONFIGURATION
-    // If your Worker lives on a separate subdomain, change this URL accordingly
-    // e.g. "https://api.yourdomain.com/trends"
+    // If your Worker lives on a separate subdomain, change these URLs accordingly
+    // e.g. "https://api.yourdomain.com/trends" and ".../headlines"
     // =========================================================================
     const API_ENDPOINT = "/api/trends";
+    const HEADLINES_ENDPOINT = "/api/headlines";
 
     // Palette harmonized with index.html & converter.html
     const SERIES_PALETTE = [
@@ -1110,13 +1473,37 @@
       { line: "#7395b8", areaTop: "rgba(115, 149, 184, 0.28)", areaBot: "rgba(115, 149, 184, 0.01)" }
     ];
 
+    const MONTH_NAMES = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+
+    const STOPWORDS = new Set([
+      "the", "and", "for", "that", "this", "with", "from", "into", "over", "after",
+      "about", "have", "has", "had", "was", "were", "are", "but", "not", "you", "your",
+      "its", "their", "they", "them", "who", "what", "when", "where", "why", "how",
+      "more", "most", "some", "such", "than", "then", "will", "would", "could", "should",
+      "may", "might", "can", "out", "new", "says", "said", "say", "report", "news",
+      "live", "update", "updates", "breaking", "video", "watch", "read", "today", "now",
+      "just", "all", "one", "two", "three", "year", "years", "day", "days", "week", "month"
+    ]);
+
     // State
     let plottedSeries = []; // [{ id, baseQuery, displayLabel, query, rawPoints: [{date, value}], color }]
+    let focusedSeriesId = null;
     let compareMode = false;
     let isFetching = false;
     let activeRequestId = 0;
     let activeAbortController = null;
     let chart = null;
+    let lastAllDates = [];
+    let lastSmoothedMaps = [];
+
+    // Headline Inspector State
+    const headlineCache = new Map(); // key: `${query}__${date}` -> payload
+    let headlineAbortController = null;
+    let headlineRequestId = 0;
+    let currentInspected = null; // { seriesId, date }
 
     // DOM Elements
     const sidebar = document.getElementById("sidebar");
@@ -1137,19 +1524,57 @@
     const chkPeakMarker = document.getElementById("chkPeakMarker");
     const chkLogScale = document.getElementById("chkLogScale");
 
+    const kpiSeriesBadge = document.getElementById("kpiSeriesBadge");
+    const kpiSeriesDot = document.getElementById("kpiSeriesDot");
+    const kpiSeriesLabel = document.getElementById("kpiSeriesLabel");
     const kpiPeak = document.getElementById("kpiPeak");
     const kpiPeakDate = document.getElementById("kpiPeakDate");
     const kpiMean = document.getElementById("kpiMean");
     const kpiPoints = document.getElementById("kpiPoints");
     const chartTitle = document.getElementById("chartTitle");
     const chartSpan = document.getElementById("chartSpan");
+    const chartHint = document.getElementById("chartHint");
     const emptyState = document.getElementById("emptyState");
+    const btnInspectPeak = document.getElementById("btnInspectPeak");
     const btnResetZoom = document.getElementById("btnResetZoom");
+
+    const eventDrawer = document.getElementById("eventDrawer");
+    const eventDot = document.getElementById("eventDot");
+    const eventDateLabel = document.getElementById("eventDateLabel");
+    const eventShareLabel = document.getElementById("eventShareLabel");
+    const eventKindPill = document.getElementById("eventKindPill");
+    const eventTopicTitle = document.getElementById("eventTopicTitle");
+    const eventControls = document.getElementById("eventControls");
+    const eventBody = document.getElementById("eventBody");
+    const btnCloseEventDrawer = document.getElementById("btnCloseEventDrawer");
 
     const progressOverlay = document.getElementById("progressOverlay");
     const progressSub = document.getElementById("progressSub");
     const progressStatus = document.getElementById("progressStatus");
     const toast = document.getElementById("toast");
+
+    // =========================================================================
+    // SECURITY & UTILITY HELPERS
+    // =========================================================================
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, ch => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[ch]));
+    }
+
+    function safeUrl(raw) {
+      try {
+        const parsed = new URL(String(raw ?? ""));
+        if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+          return parsed.href;
+        }
+      } catch (_) {}
+      return null;
+    }
 
     function showToast(msg) {
       toast.textContent = msg;
@@ -1169,7 +1594,7 @@
       progressOverlay.style.display = active ? "flex" : "none";
     }
 
-    function setCompareMode(enabled) {
+    function setCompareMode(enabled, { syncUrl = true } = {}) {
       compareMode = enabled;
       btnModeSingle.classList.toggle("active", !enabled);
       btnModeCompare.classList.toggle("active", enabled);
@@ -1178,13 +1603,24 @@
       topicInput.placeholder = enabled
         ? "Add another topic to compare..."
         : "e.g. Artificial Intelligence, Inflation...";
+      if (syncUrl) syncUrlWithState();
       if (enabled) topicInput.focus();
     }
 
     function formatGdeltDate(raw) {
-      // Converts "20170101T000000Z" -> "2017-01-01"
       if (typeof raw !== "string" || raw.length < 8) return raw;
       return `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}`;
+    }
+
+    function shiftIsoDate(isoDate, deltaDays) {
+      const [y, m, d] = isoDate.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function getFocusedSeries() {
+      if (!plottedSeries.length) return null;
+      return plottedSeries.find(s => s.id === focusedSeriesId) || plottedSeries[0];
     }
 
     function computeRollingAverage(points, windowSize) {
@@ -1206,6 +1642,21 @@
       return out;
     }
 
+    function getPeakStats(points) {
+      if (!points || !points.length) return null;
+      let peakPt = points[0];
+      let sum = 0;
+      for (const pt of points) {
+        sum += pt.value;
+        if (pt.value > peakPt.value) peakPt = pt;
+      }
+      return {
+        peakPt,
+        mean: sum / points.length,
+        count: points.length
+      };
+    }
+
     function buildScopedQuery(rawInput) {
       const trimmed = rawInput.trim();
       const scope = scopeSelect.value;
@@ -1218,21 +1669,91 @@
       return `${base}${suffix}`;
     }
 
-    async function fetchTopicTimeline(rawInput, { append = false, forceAppend = false, retryCount = 0, reqId = null } = {}) {
-      const cleanLabel = rawInput.trim();
-      if (!cleanLabel) return false;
+    // =========================================================================
+    // URL STATE SYNC & RESTORE
+    // =========================================================================
+    function syncUrlWithState() {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("q");
+      plottedSeries.forEach(s => url.searchParams.append("q", s.baseQuery));
 
-      // Strictly enforce Single Topic replacement unless in Compare Mode (or scope reload)
+      if (compareMode) url.searchParams.set("compare", "1");
+      else url.searchParams.delete("compare");
+
+      const smooth = smoothSelect.value;
+      if (smooth !== "30") url.searchParams.set("smooth", smooth);
+      else url.searchParams.delete("smooth");
+
+      const scope = scopeSelect.value;
+      if (scope !== "global") url.searchParams.set("scope", scope);
+      else url.searchParams.delete("scope");
+
+      if (chkLogScale.checked) url.searchParams.set("log", "1");
+      else url.searchParams.delete("log");
+
+      if (!chkAreaFill.checked) url.searchParams.set("area", "0");
+      else url.searchParams.delete("area");
+
+      if (!chkPeakMarker.checked) url.searchParams.set("peak", "0");
+      else url.searchParams.delete("peak");
+
+      window.history.replaceState({}, "", url.toString());
+    }
+
+    function restoreSettingsFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+
+      const smooth = params.get("smooth");
+      if (["1", "7", "30", "90"].includes(smooth)) {
+        smoothSelect.value = smooth;
+        smoothValue.textContent = smooth === "1" ? "Raw" : `${smooth}-Day`;
+      }
+
+      const scope = params.get("scope");
+      if (["global", "eng", "us"].includes(scope)) {
+        scopeSelect.value = scope;
+      }
+
+      if (params.get("log") === "1") chkLogScale.checked = true;
+      if (params.get("area") === "0") chkAreaFill.checked = false;
+      if (params.get("peak") === "0") chkPeakMarker.checked = false;
+
+      const queries = params.getAll("q")
+        .map(q => q.trim())
+        .filter(Boolean)
+        .filter((q, idx, arr) => arr.findIndex(x => x.toLowerCase() === q.toLowerCase()) === idx)
+        .slice(0, SERIES_PALETTE.length);
+
+      const shouldCompare = params.get("compare") === "1" || queries.length > 1;
+      setCompareMode(shouldCompare, { syncUrl: false });
+
+      return queries.length ? queries : ["Artificial Intelligence"];
+    }
+
+    // =========================================================================
+    // DATA FETCHING (TIMELINE)
+    // =========================================================================
+    async function fetchTopicTimeline(rawInput, {
+      append = false,
+      forceAppend = false,
+      retryCount = 0,
+      reqId = null,
+      manageLoading = true
+    } = {}) {
+      const cleanLabel = rawInput.trim();
+      if (!cleanLabel) return null;
+
+      // Strictly enforce Single Topic replacement unless in Compare Mode (or batch/scope reload)
       const shouldAppend = forceAppend ? append : (compareMode && append);
 
-      if (shouldAppend && plottedSeries.length >= SERIES_PALETTE.length) {
+      if (shouldAppend && manageLoading && plottedSeries.length >= SERIES_PALETTE.length) {
         showToast(`Maximum of ${SERIES_PALETTE.length} series reached.`);
-        return false;
+        return null;
       }
 
       let myReqId = reqId;
-      if (retryCount === 0) {
-        // Cancel any previous in-flight request (e.g. initial default Inflation load)
+      if (retryCount === 0 && manageLoading) {
+        // Cancel any previous in-flight request (e.g. initial default load)
         if (activeAbortController) activeAbortController.abort();
         activeAbortController = new AbortController();
         myReqId = ++activeRequestId;
@@ -1240,9 +1761,11 @@
         // Immediately clear previous series in Single Topic mode so it is replaced cleanly
         if (!shouldAppend && plottedSeries.length > 0) {
           plottedSeries = [];
+          focusedSeriesId = null;
+          closeEventDrawer();
           renderSeriesChips();
           if (chart) chart.clear();
-          updateKpis([]);
+          updateKpis();
         }
       }
 
@@ -1254,14 +1777,14 @@
           cache: "no-store",
           signal: activeAbortController?.signal
         });
-        if (myReqId !== activeRequestId) return false;
+        if (myReqId !== activeRequestId) return null;
 
         const payload = await res.json().catch(() => ({}));
 
         // Automatic graceful backoff (6s, up to 2 retries) for GDELT's 1 req / 5s limit
         if (res.status === 429 && retryCount < 2) {
           for (let sec = 6; sec > 0; sec--) {
-            if (myReqId !== activeRequestId) return false;
+            if (myReqId !== activeRequestId) return null;
             setLoading(
               true,
               `Retrying "${cleanLabel}" in ${sec}s...`,
@@ -1269,12 +1792,13 @@
             );
             await new Promise(r => setTimeout(r, 1000));
           }
-          if (myReqId !== activeRequestId) return false;
+          if (myReqId !== activeRequestId) return null;
           return fetchTopicTimeline(cleanLabel, {
             append: shouldAppend,
             forceAppend,
             retryCount: retryCount + 1,
-            reqId: myReqId
+            reqId: myReqId,
+            manageLoading
           });
         }
 
@@ -1288,14 +1812,18 @@
         }));
 
         if (!rawPoints.length) {
-          if (!shouldAppend) {
-            plottedSeries = [];
-            renderSeriesChips();
-            renderChart();
+          if (manageLoading) {
+            if (!shouldAppend) {
+              plottedSeries = [];
+              focusedSeriesId = null;
+              closeEventDrawer();
+              renderSeriesChips();
+              renderChart();
+            }
+            setLoading(false);
           }
-          setLoading(false);
           showToast(`No GDELT coverage found for "${cleanLabel}".`);
-          return false;
+          return null;
         }
 
         const scopeTag = scopeSelect.value === "global" ? "" : ` [${scopeSelect.value.toUpperCase()}]`;
@@ -1307,6 +1835,10 @@
           rawPoints,
           color: null
         };
+
+        if (!manageLoading) {
+          return entry;
+        }
 
         if (shouldAppend) {
           const existingIdx = plottedSeries.findIndex(
@@ -1324,115 +1856,215 @@
         plottedSeries.forEach((s, idx) => {
           s.color = SERIES_PALETTE[idx % SERIES_PALETTE.length];
         });
+        focusedSeriesId = entry.id;
 
-        syncUrlWithSeries();
+        syncUrlWithState();
         renderSeriesChips();
         renderChart();
         setLoading(false);
         showToast(`Loaded "${cleanLabel}" (${rawPoints.length.toLocaleString()} days).`);
-        return true;
+        return entry;
       } catch (err) {
-        if (err.name === "AbortError") return false;
+        if (err.name === "AbortError") return null;
         if (myReqId === activeRequestId) {
-          setLoading(false);
+          if (manageLoading) setLoading(false);
           showToast(err.message || "Failed to fetch GDELT data.");
         }
-        return false;
+        return null;
+      }
+    }
+
+    async function loadBatchQueries(queries, { preserveOnTotalFailure = false } = {}) {
+      if (!queries.length) return;
+      if (activeAbortController) activeAbortController.abort();
+      activeAbortController = new AbortController();
+      const myReqId = ++activeRequestId;
+
+      setLoading(true, `Loading ${queries.length} topic${queries.length > 1 ? "s" : ""}...`);
+      const loaded = [];
+
+      try {
+        for (let i = 0; i < queries.length; i++) {
+          if (myReqId !== activeRequestId) return;
+          const label = queries[i];
+          const entry = await fetchTopicTimeline(label, {
+            append: i > 0,
+            forceAppend: true,
+            reqId: myReqId,
+            manageLoading: false
+          });
+          if (myReqId !== activeRequestId) return;
+          if (entry) {
+            const dupIdx = loaded.findIndex(
+              s => s.query.toLowerCase() === entry.query.toLowerCase()
+            );
+            if (dupIdx !== -1) loaded[dupIdx] = entry;
+            else loaded.push(entry);
+          }
+        }
+
+        if (myReqId !== activeRequestId) return;
+
+        if (!loaded.length && preserveOnTotalFailure) {
+          showToast("Reload failed; keeping current chart.");
+          return;
+        }
+
+        plottedSeries = loaded;
+        plottedSeries.forEach((s, idx) => {
+          s.color = SERIES_PALETTE[idx % SERIES_PALETTE.length];
+        });
+        focusedSeriesId = plottedSeries[0]?.id || null;
+
+        syncUrlWithState();
+        renderSeriesChips();
+        renderChart();
+
+        if (loaded.length) {
+          showToast(`Loaded ${loaded.length} topic${loaded.length > 1 ? "s" : ""}.`);
+        }
+      } finally {
+        if (myReqId === activeRequestId) {
+          setLoading(false);
+        }
       }
     }
 
     async function replotAllWithCurrentScope() {
       if (!plottedSeries.length) return;
       const queriesToReload = plottedSeries.map(s => s.baseQuery);
-      for (let i = 0; i < queriesToReload.length; i++) {
-        await fetchTopicTimeline(queriesToReload[i], { append: i > 0, forceAppend: true });
-      }
+      closeEventDrawer();
+      await loadBatchQueries(queriesToReload, { preserveOnTotalFailure: true });
     }
 
-    function syncUrlWithSeries() {
-      const url = new URL(window.location.href);
-      if (plottedSeries.length > 0) {
-        url.searchParams.set("q", plottedSeries[0].baseQuery);
-      } else {
-        url.searchParams.delete("q");
-      }
-      window.history.replaceState({}, "", url.toString());
-    }
-
+    // =========================================================================
+    // UI RENDERING (CHIPS, KPIs, CHART)
+    // =========================================================================
     function renderSeriesChips() {
       seriesList.innerHTML = "";
       btnClearAll.style.display = plottedSeries.length > 0 ? "inline-flex" : "none";
+      const active = getFocusedSeries();
 
       plottedSeries.forEach((s) => {
         const peak = s.rawPoints.reduce((m, p) => (p.value > m ? p.value : m), 0);
         const chip = document.createElement("div");
-        chip.className = "series-chip";
+        const isActive = active && s.id === active.id && plottedSeries.length > 1;
+        chip.className = `series-chip${isActive ? " active-kpi" : ""}`;
+        chip.title = plottedSeries.length > 1 ? "Click to focus KPIs on this series" : s.query;
         chip.innerHTML = `
           <div class="series-chip-left">
             <span class="series-dot" style="background:${s.color.line}; box-shadow: 0 0 8px ${s.color.line};"></span>
-            <span class="series-label" title="${s.query.replace(/"/g, "&quot;")}">${s.displayLabel}</span>
+            <span class="series-label" title="${escapeHtml(s.query)}">${escapeHtml(s.displayLabel)}</span>
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
             <span class="series-meta">${peak.toFixed(3)}%</span>
-            <button class="chip-remove" data-id="${s.id}" title="Remove series">&times;</button>
+            <button type="button" class="chip-remove" data-id="${escapeHtml(s.id)}" title="Remove series">&times;</button>
           </div>
         `;
+
+        chip.addEventListener("click", (e) => {
+          if (e.target.closest(".chip-remove")) return;
+          focusedSeriesId = s.id;
+          renderSeriesChips();
+          updateKpis();
+        });
+
         seriesList.appendChild(chip);
       });
 
       seriesList.querySelectorAll(".chip-remove").forEach(btn => {
-        btn.addEventListener("click", () => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
           const id = btn.getAttribute("data-id");
           plottedSeries = plottedSeries.filter(s => s.id !== id);
           plottedSeries.forEach((s, idx) => {
             s.color = SERIES_PALETTE[idx % SERIES_PALETTE.length];
           });
-          syncUrlWithSeries();
+          if (focusedSeriesId === id) {
+            focusedSeriesId = plottedSeries[0]?.id || null;
+          }
+          if (currentInspected && currentInspected.seriesId === id) {
+            closeEventDrawer();
+          }
+          syncUrlWithState();
           renderSeriesChips();
           renderChart();
         });
       });
     }
 
-    function updateKpis(primarySmoothed) {
-      if (!primarySmoothed || !primarySmoothed.length) {
+    function updateKpis() {
+      const focused = getFocusedSeries();
+      btnInspectPeak.disabled = !focused;
+
+      if (!focused) {
+        kpiSeriesBadge.classList.remove("visible");
         kpiPeak.textContent = "--";
         kpiPeakDate.textContent = "--";
         kpiMean.textContent = "--";
         kpiPoints.textContent = "0";
         chartTitle.textContent = "Global Media Frequency";
         chartSpan.textContent = "2017-01-01 → Present";
+        chartHint.style.visibility = "hidden";
         return;
       }
 
-      let peakPt = primarySmoothed[0];
-      let sum = 0;
-      for (const pt of primarySmoothed) {
-        sum += pt.value;
-        if (pt.value > peakPt.value) peakPt = pt;
-      }
-      const mean = sum / primarySmoothed.length;
+      const winSize = parseInt(smoothSelect.value, 10) || 1;
+      const smoothedObj = lastSmoothedMaps.find(x => x.series.id === focused.id);
+      const pts = smoothedObj ? smoothedObj.smoothed : computeRollingAverage(focused.rawPoints, winSize);
+      const stats = getPeakStats(pts);
 
-      kpiPeak.textContent = `${peakPt.value.toFixed(3)}%`;
-      kpiPeakDate.textContent = peakPt.date;
-      kpiMean.textContent = `${mean.toFixed(3)}%`;
-      kpiPoints.textContent = primarySmoothed.length.toLocaleString();
+      if (plottedSeries.length > 1) {
+        kpiSeriesBadge.classList.add("visible");
+        kpiSeriesDot.style.background = focused.color.line;
+        kpiSeriesDot.style.boxShadow = `0 0 6px ${focused.color.line}`;
+        kpiSeriesLabel.textContent = focused.displayLabel;
+      } else {
+        kpiSeriesBadge.classList.remove("visible");
+      }
+
+      kpiPeak.textContent = `${stats.peakPt.value.toFixed(3)}%`;
+      kpiPeakDate.textContent = stats.peakPt.date;
+      kpiMean.textContent = `${stats.mean.toFixed(3)}%`;
+      kpiPoints.textContent = stats.count.toLocaleString();
 
       chartTitle.textContent = plottedSeries.map(s => s.displayLabel).join(" vs. ");
-      const firstDate = primarySmoothed[0].date;
-      const lastDate = primarySmoothed[primarySmoothed.length - 1].date;
+      const firstDate = pts[0].date;
+      const lastDate = pts[pts.length - 1].date;
       chartSpan.textContent = `${firstDate} → ${lastDate}`;
+      chartHint.style.visibility = "visible";
+    }
+
+    function handleChartPointClick(params) {
+      if (!chart || !plottedSeries.length || !lastAllDates.length) return;
+      const pointInPixel = [params.offsetX, params.offsetY];
+      if (!chart.containPixel("grid", pointInPixel)) return;
+
+      const pointInGrid = chart.convertFromPixel({ seriesIndex: 0 }, pointInPixel);
+      if (!Array.isArray(pointInGrid)) return;
+
+      const xIdx = Math.round(pointInGrid[0]);
+      if (xIdx < 0 || xIdx >= lastAllDates.length) return;
+
+      const clickedDate = lastAllDates[xIdx];
+      const targetSeries = getFocusedSeries();
+      if (targetSeries && clickedDate) {
+        inspectDateForSeries(targetSeries.id, clickedDate);
+      }
     }
 
     function renderChart() {
       if (!chart) {
         chart = echarts.init(document.getElementById("trendChart"));
+        chart.getZr().on("click", handleChartPointClick);
       }
 
       if (!plottedSeries.length) {
+        lastAllDates = [];
+        lastSmoothedMaps = [];
         chart.clear();
         emptyState.style.display = "flex";
-        updateKpis([]);
+        updateKpis();
         return;
       }
 
@@ -1445,21 +2077,22 @@
 
       // Build unified sorted date axis across all active series
       const dateSet = new Set();
-      const smoothedMaps = plottedSeries.map(s => {
+      lastSmoothedMaps = plottedSeries.map(s => {
         const smoothed = computeRollingAverage(s.rawPoints, winSize);
         const map = new Map();
+        const rawMap = new Map(s.rawPoints.map(p => [p.date, p.value]));
         for (const pt of smoothed) {
           dateSet.add(pt.date);
           map.set(pt.date, pt.value);
         }
-        return { series: s, smoothed, map };
+        return { series: s, smoothed, map, rawMap };
       });
 
-      const allDates = Array.from(dateSet).sort();
-      updateKpis(smoothedMaps[0].smoothed);
+      lastAllDates = Array.from(dateSet).sort();
+      updateKpis();
 
-      const echartsSeries = smoothedMaps.map(({ series, map }) => {
-        const values = allDates.map(d => {
+      const echartsSeries = lastSmoothedMaps.map(({ series, map }) => {
+        const values = lastAllDates.map(d => {
           const val = map.has(d) ? map.get(d) : 0;
           if (useLog && val <= 0) return null;
           return val;
@@ -1528,23 +2161,26 @@
               type: "dashed"
             }
           },
-          // Always show ALL plotted series' percentages simultaneously on hover
           formatter: (params) => {
             if (!Array.isArray(params) || !params.length) return "";
             const date = params[0].axisValue;
-            const rows = smoothedMaps.map(({ series, map }) => {
+            const rows = lastSmoothedMaps.map(({ series, map }) => {
               const val = map.has(date) ? map.get(date) : 0;
               return `
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:4px;">
                   <span style="display:inline-flex;align-items:center;gap:7px;">
                     <span style="width:8px;height:8px;border-radius:50%;background:${series.color.line};display:inline-block;"></span>
-                    <span>${series.displayLabel}</span>
+                    <span>${escapeHtml(series.displayLabel)}</span>
                   </span>
                   <strong style="font-family:monospace;color:${series.color.line};">${Number(val).toFixed(4)}%</strong>
                 </div>
               `;
             });
-            return `<div style="font-family:monospace;font-size:11px;color:#9e9890;margin-bottom:4px;border-bottom:1px solid rgba(232,228,223,0.12);padding-bottom:4px;">${date}</div>${rows.join("")}`;
+            return `
+              <div style="font-family:monospace;font-size:11px;color:#9e9890;margin-bottom:4px;border-bottom:1px solid rgba(232,228,223,0.12);padding-bottom:4px;">${escapeHtml(date)}</div>
+              ${rows.join("")}
+              <div style="font-size:10px;color:#d68c68;margin-top:6px;opacity:0.85;">Click to inspect headlines for this day</div>
+            `;
           }
         },
         legend: {
@@ -1565,7 +2201,7 @@
         },
         xAxis: {
           type: "category",
-          data: allDates,
+          data: lastAllDates,
           boundaryGap: false,
           axisLine: { lineStyle: { color: "rgba(232, 228, 223, 0.16)" } },
           axisLabel: {
@@ -1635,6 +2271,349 @@
     }
 
     // =========================================================================
+    // EVENT / HEADLINE INSPECTOR
+    // =========================================================================
+    function tokenizeTitle(text, queryTerms) {
+      const words = String(text || "")
+        .toLowerCase()
+        .match(/[\p{L}\p{N}]{3,}/gu) || [];
+      return words.filter(w => !STOPWORDS.has(w) && !queryTerms.has(w));
+    }
+
+    function computeDominantStory(articles, baseQuery) {
+      if (!articles.length) return null;
+      const queryTerms = new Set(
+        String(baseQuery || "")
+          .toLowerCase()
+          .match(/[\p{L}\p{N}]{2,}/gu) || []
+      );
+
+      const termFreq = new Map();
+      const tokenSets = articles.map(a => {
+        const toks = new Set(tokenizeTitle(a.title, queryTerms));
+        toks.forEach(t => termFreq.set(t, (termFreq.get(t) || 0) + 1));
+        return toks;
+      });
+
+      // Cluster headlines by keyword overlap to surface the most-covered event
+      let bestIdx = 0;
+      let bestScore = -1;
+      let bestClusterSize = 1;
+
+      for (let i = 0; i < articles.length; i++) {
+        let clusterSize = 0;
+        let weightSum = 0;
+        const setA = tokenSets[i];
+        setA.forEach(t => { weightSum += termFreq.get(t) || 0; });
+
+        for (let j = 0; j < articles.length; j++) {
+          if (i === j) {
+            clusterSize++;
+            continue;
+          }
+          const setB = tokenSets[j];
+          let shared = 0;
+          setA.forEach(t => { if (setB.has(t)) shared++; });
+          const minSize = Math.max(1, Math.min(setA.size, setB.size));
+          if (shared >= 2 || shared / minSize >= 0.45) {
+            clusterSize++;
+          }
+        }
+
+        const score = clusterSize * 10 + weightSum;
+        if (score > bestScore) {
+          bestScore = score;
+          bestIdx = i;
+          bestClusterSize = clusterSize;
+        }
+      }
+
+      const topTerms = Array.from(termFreq.entries())
+        .filter(([, count]) => count >= 2)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([term]) => term);
+
+      return {
+        representative: articles[bestIdx],
+        clusterSize: bestClusterSize,
+        totalCount: articles.length,
+        topTerms
+      };
+    }
+
+    function buildExternalContextLinks(baseQuery, isoDate) {
+      const [y, m, d] = isoDate.split("-").map(Number);
+      const prevDay = shiftIsoDate(isoDate, -1);
+      const nextDay = shiftIsoDate(isoDate, 1);
+      const monthName = MONTH_NAMES[Math.max(0, Math.min(11, m - 1))];
+
+      const gNewsUrl = `https://news.google.com/search?q=${encodeURIComponent(`${baseQuery} after:${prevDay} before:${nextDay}`)}`;
+      const gWebNewsUrl = `https://www.google.com/search?q=${encodeURIComponent(baseQuery)}&tbm=nws&tbs=cdr%3A1%2Ccd_min%3A${m}%2F${d}%2F${y}%2Ccd_max%3A${m}%2F${d}%2F${y}`;
+      const wikiPortalUrl = `https://en.wikipedia.org/wiki/Portal:Current_events/${y}_${monthName}`;
+
+      return `
+        <div class="event-external-links">
+          <a class="btn btn-xs" href="${escapeHtml(gNewsUrl)}" target="_blank" rel="noopener noreferrer">Google News ↗</a>
+          <a class="btn btn-xs" href="${escapeHtml(gWebNewsUrl)}" target="_blank" rel="noopener noreferrer">Web Archive (Exact Day) ↗</a>
+          <a class="btn btn-xs" href="${escapeHtml(wikiPortalUrl)}" target="_blank" rel="noopener noreferrer">Wikipedia ${escapeHtml(monthName)} ${y} ↗</a>
+        </div>
+      `;
+    }
+
+    function closeEventDrawer() {
+      if (headlineAbortController) headlineAbortController.abort();
+      currentInspected = null;
+      eventDrawer.classList.remove("open");
+    }
+
+    function renderEventControls(series, date) {
+      const rawPeak = getPeakStats(series.rawPoints)?.peakPt;
+      const winSize = parseInt(smoothSelect.value, 10) || 1;
+      const smoothedObj = lastSmoothedMaps.find(x => x.series.id === series.id);
+      const smoothedPeak = smoothedObj ? getPeakStats(smoothedObj.smoothed)?.peakPt : rawPeak;
+
+      const bits = [];
+
+      if (plottedSeries.length > 1) {
+        plottedSeries.forEach(s => {
+          const isCurrent = s.id === series.id;
+          bits.push(`
+            <button type="button" class="btn btn-xs${isCurrent ? " btn-accent" : ""}" data-switch-series="${escapeHtml(s.id)}">
+              <span style="width:6px;height:6px;border-radius:50%;background:${s.color.line};display:inline-block;"></span>
+              ${escapeHtml(s.displayLabel.slice(0, 14))}
+            </button>
+          `);
+        });
+      }
+
+      if (rawPeak && date !== rawPeak.date) {
+        bits.push(`<button type="button" class="btn btn-xs" data-jump-date="${escapeHtml(rawPeak.date)}" title="Single-day spike in raw coverage">Raw Spike: ${escapeHtml(rawPeak.date)}</button>`);
+      }
+
+      if (winSize > 1 && smoothedPeak && smoothedPeak.date !== rawPeak?.date && date !== smoothedPeak.date) {
+        bits.push(`<button type="button" class="btn btn-xs" data-jump-date="${escapeHtml(smoothedPeak.date)}" title="Peak of ${winSize}-day rolling average">Avg Peak: ${escapeHtml(smoothedPeak.date)}</button>`);
+      }
+
+      eventControls.innerHTML = bits.join("");
+      eventControls.style.display = bits.length ? "flex" : "none";
+
+      eventControls.querySelectorAll("[data-switch-series]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const sid = btn.getAttribute("data-switch-series");
+          focusedSeriesId = sid;
+          renderSeriesChips();
+          updateKpis();
+          inspectDateForSeries(sid, date);
+        });
+      });
+
+      eventControls.querySelectorAll("[data-jump-date]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          inspectDateForSeries(series.id, btn.getAttribute("data-jump-date"));
+        });
+      });
+    }
+
+    function renderEventHeadlines(series, date, payload) {
+      const rawArticles = Array.isArray(payload?.articles) ? payload.articles : [];
+      // Deduplicate by normalized title and validate URLs
+      const seenTitles = new Set();
+      const articles = [];
+      for (const a of rawArticles) {
+        const title = String(a?.title || "").trim();
+        const url = safeUrl(a?.url);
+        if (!title || !url) continue;
+        const norm = title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+        if (!norm || seenTitles.has(norm)) continue;
+        seenTitles.add(norm);
+        articles.push({
+          title,
+          url,
+          domain: String(a?.domain || "").trim(),
+          seendate: String(a?.seendate || "").trim()
+        });
+      }
+
+      const externalLinks = buildExternalContextLinks(series.baseQuery, date);
+
+      if (!articles.length) {
+        eventBody.innerHTML = `
+          <div class="event-fallback-note">
+            No archived headlines were returned for <strong>${escapeHtml(date)}</strong>.
+            (GDELT's DOC 2.0 <code>ArtList</code> mode focuses heavily on recent coverage and may return empty for older days unless your Worker falls back to Google News RSS.)
+          </div>
+          ${externalLinks}
+        `;
+        return;
+      }
+
+      const dominant = computeDominantStory(articles, series.baseQuery);
+      const lead = dominant?.representative || articles[0];
+      const remaining = articles.filter(a => a !== lead).slice(0, 5);
+
+      const clusterBadge = dominant && dominant.clusterSize > 1
+        ? `<span>${dominant.clusterSize} of ${dominant.totalCount} headlines match</span>`
+        : `<span>Top ranked headline</span>`;
+
+      const keywordHtml = dominant && dominant.topTerms.length
+        ? `<div class="keyword-tags">${dominant.topTerms.map(t => `<span class="keyword-tag">${escapeHtml(t)}</span>`).join("")}</div>`
+        : "";
+
+      const listHtml = remaining.map(a => `
+        <div class="headline-item">
+          <a class="headline-link" href="${escapeHtml(a.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(a.title)}</a>
+          <div class="headline-meta">
+            <span>${escapeHtml(a.domain || "news source")}</span>
+            <span>${escapeHtml(formatGdeltDate(a.seendate) || date)}</span>
+          </div>
+        </div>
+      `).join("");
+
+      const sourceLabel = payload?.source ? String(payload.source) : "GDELT ArtList";
+        const summaryText = typeof payload?.summary === "string" ? payload.summary.trim() : "";
+const whySpikedHtml = summaryText
+  ? `
+    <div class="why-spiked-card">
+      <div class="why-spiked-label">Why It Spiked</div>
+      <div class="why-spiked-text">${escapeHtml(summaryText)}</div>
+    </div>
+  `
+  
+  : "";
+      eventBody.innerHTML = `
+       ${whySpikedHtml}
+        <div class="dominant-story-card">
+          <div class="dominant-label">
+            <span>Dominant Story</span>
+            ${clusterBadge}
+          </div>
+          <a class="dominant-headline" href="${escapeHtml(lead.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(lead.title)}</a>
+          <div class="headline-meta" style="margin-top:5px;">
+            <span>${escapeHtml(lead.domain || "lead source")}</span>
+            <span>${escapeHtml(formatGdeltDate(lead.seendate) || date)}</span>
+          </div>
+          ${keywordHtml}
+        </div>
+        ${listHtml ? `<div class="headline-list">${listHtml}</div>` : ""}
+        ${externalLinks}
+        <div class="event-source-foot">
+          <span>Source: ${escapeHtml(sourceLabel)}</span>
+          <span>${articles.length} unique headline${articles.length === 1 ? "" : "s"}</span>
+        </div>
+      `;
+    }
+
+    async function inspectDateForSeries(seriesId, isoDate, { retryCount = 0, reqId = null } = {}) {
+      const series = plottedSeries.find(s => s.id === seriesId);
+      if (!series || !isoDate) return;
+
+      const myReqId = retryCount === 0 ? ++headlineRequestId : reqId;
+      if (retryCount === 0 && headlineAbortController) {
+        headlineAbortController.abort();
+      }
+      headlineAbortController = new AbortController();
+      currentInspected = { seriesId: series.id, date: isoDate };
+
+      const smoothedObj = lastSmoothedMaps.find(x => x.series.id === series.id);
+      const rawVal = smoothedObj?.rawMap?.get(isoDate);
+      const smoothVal = smoothedObj?.map?.get(isoDate);
+      const rawPeak = getPeakStats(series.rawPoints)?.peakPt;
+      const smoothPeak = smoothedObj ? getPeakStats(smoothedObj.smoothed)?.peakPt : rawPeak;
+
+      eventDot.style.background = series.color.line;
+      eventDot.style.boxShadow = `0 0 6px ${series.color.line}`;
+      eventDateLabel.textContent = isoDate;
+      if (rawVal !== undefined) {
+        eventShareLabel.textContent = `${rawVal.toFixed(3)}% raw`;
+      } else if (smoothVal !== undefined) {
+        eventShareLabel.textContent = `${smoothVal.toFixed(3)}% avg`;
+      } else {
+        eventShareLabel.textContent = "—";
+      }
+
+      if (rawPeak && isoDate === rawPeak.date) {
+        eventKindPill.style.display = "inline-block";
+        eventKindPill.textContent = "Raw Peak";
+      } else if (smoothPeak && isoDate === smoothPeak.date) {
+        eventKindPill.style.display = "inline-block";
+        eventKindPill.textContent = "Avg Peak";
+      } else {
+        eventKindPill.style.display = "none";
+      }
+
+      eventTopicTitle.textContent = series.displayLabel;
+      eventTopicTitle.title = series.query;
+      renderEventControls(series, isoDate);
+      eventDrawer.classList.add("open");
+
+      const cacheKey = `${series.query}__${isoDate}`;
+      if (headlineCache.has(cacheKey)) {
+        renderEventHeadlines(series, isoDate, headlineCache.get(cacheKey));
+        return;
+      }
+
+      eventBody.innerHTML = `
+        <div style="color:var(--text-muted);font-family:monospace;font-size:0.74rem;">
+          Fetching top headlines for ${escapeHtml(isoDate)}...
+        </div>
+        <div class="event-loading-bar"><div class="progress-bar-indeterminate"></div></div>
+      `;
+
+      try {
+        const res = await fetch(
+          `${HEADLINES_ENDPOINT}?q=${encodeURIComponent(series.query)}&date=${encodeURIComponent(isoDate)}`,
+          { cache: "no-store", signal: headlineAbortController.signal }
+        );
+        if (myReqId !== headlineRequestId) return;
+
+        if (res.status === 429 && retryCount < 2) {
+          for (let sec = 6; sec > 0; sec--) {
+            if (myReqId !== headlineRequestId) return;
+            eventBody.innerHTML = `
+              <div style="color:var(--clay);font-family:monospace;font-size:0.74rem;">
+                Rate limited by GDELT — retrying in ${sec}s...
+              </div>
+              <div class="event-loading-bar"><div class="progress-bar-indeterminate"></div></div>
+            `;
+            await new Promise(r => setTimeout(r, 1000));
+          }
+          if (myReqId !== headlineRequestId) return;
+          return inspectDateForSeries(seriesId, isoDate, { retryCount: retryCount + 1, reqId: myReqId });
+        }
+
+        if (res.status === 404) {
+          eventBody.innerHTML = `
+            <div class="event-fallback-note">
+              Headline fetching isn't enabled on your Worker yet (<code>${escapeHtml(HEADLINES_ENDPOINT)}</code> returned 404).
+              In the meantime, jump straight to news from <strong>${escapeHtml(isoDate)}</strong>:
+            </div>
+            ${buildExternalContextLinks(series.baseQuery, isoDate)}
+          `;
+          return;
+        }
+
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(payload.error || `Headline request failed (${res.status})`);
+        }
+
+        headlineCache.set(cacheKey, payload);
+        renderEventHeadlines(series, isoDate, payload);
+      } catch (err) {
+        if (err.name === "AbortError") return;
+        if (myReqId !== headlineRequestId) return;
+        eventBody.innerHTML = `
+          <div class="event-fallback-note">
+            Couldn't load live headlines for <strong>${escapeHtml(isoDate)}</strong> (${escapeHtml(err.message)}).
+            Use a direct date-scoped search instead:
+          </div>
+          ${buildExternalContextLinks(series.baseQuery, isoDate)}
+        `;
+      }
+    }
+
+    // =========================================================================
     // EVENT LISTENERS
     // =========================================================================
     btnToggleSidebar.addEventListener("click", () => {
@@ -1663,7 +2642,9 @@
     btnClearAll.addEventListener("click", () => {
       if (activeAbortController) activeAbortController.abort();
       plottedSeries = [];
-      syncUrlWithSeries();
+      focusedSeriesId = null;
+      closeEventDrawer();
+      syncUrlWithState();
       renderSeriesChips();
       renderChart();
       setLoading(false);
@@ -1679,8 +2660,8 @@
       });
     });
 
-    // Automatically re-plot active topic(s) whenever Media Scope changes
     scopeSelect.addEventListener("change", () => {
+      syncUrlWithState();
       if (!isFetching && plottedSeries.length > 0) {
         replotAllWithCurrentScope();
       }
@@ -1689,11 +2670,32 @@
     smoothSelect.addEventListener("change", () => {
       const val = parseInt(smoothSelect.value, 10);
       smoothValue.textContent = val === 1 ? "Raw" : `${val}-Day`;
+      syncUrlWithState();
       renderChart();
     });
 
     [chkAreaFill, chkPeakMarker, chkLogScale].forEach(el => {
-      el.addEventListener("change", () => renderChart());
+      el.addEventListener("change", () => {
+        syncUrlWithState();
+        renderChart();
+      });
+    });
+
+    btnInspectPeak.addEventListener("click", () => {
+      const focused = getFocusedSeries();
+      if (!focused) return;
+      const rawPeak = getPeakStats(focused.rawPoints)?.peakPt;
+      if (rawPeak) {
+        inspectDateForSeries(focused.id, rawPeak.date);
+      }
+    });
+
+    btnCloseEventDrawer.addEventListener("click", closeEventDrawer);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && eventDrawer.classList.contains("open")) {
+        closeEventDrawer();
+      }
     });
 
     btnResetZoom.addEventListener("click", () => {
@@ -1760,16 +2762,20 @@
     });
 
     document.getElementById("btnCopyLink").addEventListener("click", () => {
+      syncUrlWithState();
       navigator.clipboard.writeText(window.location.href)
         .then(() => showToast("Shareable link copied!"));
     });
 
     // Initial Boot
     window.addEventListener("DOMContentLoaded", () => {
-      const params = new URLSearchParams(window.location.search);
-      const initialQuery = params.get("q") || "Artificial Intelligence";
-      topicInput.value = initialQuery;
-      fetchTopicTimeline(initialQuery, { append: false });
+      const initialQueries = restoreSettingsFromUrl();
+      topicInput.value = initialQueries.length === 1 ? initialQueries[0] : "";
+      if (initialQueries.length === 1) {
+        fetchTopicTimeline(initialQueries[0], { append: false });
+      } else {
+        loadBatchQueries(initialQueries);
+      }
     });
   </script>
 </body>

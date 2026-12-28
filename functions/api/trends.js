@@ -1,4 +1,4 @@
-// api/trends.js  (or functions/api/trends.js if using Cloudflare Pages Functions)
+// functions/api/trends.js 
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
