@@ -2784,6 +2784,7 @@ const whySpikedHtml = summaryText
     });
 
     btnInspectPeak.addEventListener("click", () => {
+      btnInspectPeak.classList.add("has-inspected");
       const focused = getFocusedSeries();
       if (!focused) return;
       const rawPeak = getPeakStats(focused.rawPoints)?.peakPt;
