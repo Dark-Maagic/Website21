@@ -330,11 +330,14 @@
       font-size: 0.67rem;
       letter-spacing: 0.05em;
     }
+    .btn-xs {
+      padding: 4px 7px;
+      font-size: 0.62rem;
+      letter-spacing: 0.04em;
+    }
 
     /* High-visibility CTA styling for Inspect Peak */
     #btnInspectPeak {
-      position: relative;
-      overflow: hidden;
       background: linear-gradient(135deg, #e88961 0%, #c25e38 100%);
       border: 1px solid rgba(255, 226, 209, 0.4);
       color: var(--accent-contrast);
@@ -356,57 +359,12 @@
       animation: peakGlowPulse 2.6s ease-in-out infinite;
     }
 
-    #btnInspectPeak::after {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: -120%;
-      width: 60%;
-      height: 100%;
-      background: linear-gradient(
-        105deg,
-        transparent 0%,
-        rgba(255, 245, 238, 0.32) 50%,
-        transparent 100%
-      );
-      pointer-events: none;
-    }
-
-    #btnInspectPeak:not(:disabled):not(.has-inspected)::after {
-      animation: peakSheen 4.2s ease-in-out infinite;
-    }
-
     #btnInspectPeak:disabled {
       background: var(--bg-card);
       border-color: var(--bg-card-border);
       color: var(--text-muted);
       box-shadow: none;
       animation: none;
-    }
-
-    .peak-beacon {
-      position: relative;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #fff4ec;
-      box-shadow: 0 0 6px rgba(255, 244, 236, 0.9);
-      flex-shrink: 0;
-    }
-
-    #btnInspectPeak:not(:disabled):not(.has-inspected) .peak-beacon::before {
-      content: "";
-      position: absolute;
-      inset: -4px;
-      border-radius: 50%;
-      border: 1.5px solid #fff4ec;
-      animation: beaconRing 1.8s ease-out infinite;
-    }
-
-    #btnInspectPeak:disabled .peak-beacon {
-      background: var(--text-muted);
-      box-shadow: none;
-      opacity: 0.5;
     }
 
     @keyframes peakGlowPulse {
@@ -418,31 +376,17 @@
       }
     }
 
-    @keyframes peakSheen {
-      0%, 62% { left: -120%; }
-      100% { left: 160%; }
-    }
-
-    @keyframes beaconRing {
-      0% { transform: scale(0.65); opacity: 0.9; }
-      100% { transform: scale(1.75); opacity: 0; }
-    }
-
     @media (prefers-reduced-motion: reduce) {
-      #btnInspectPeak,
-      #btnInspectPeak::after,
-      .peak-beacon::before {
+      #btnInspectPeak {
         animation: none !important;
       }
     }
-
     .preset-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 6px;
       margin-top: 8px;
     }
-
     .sub-grid-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1484,10 +1428,7 @@
         </div>
 
         <div class="toolbar-group">
-          <button class="btn btn-sm btn-accent" id="btnInspectPeak" disabled>
-            <span class="peak-beacon" aria-hidden="true"></span>
-            Inspect Peak Media Share Date
-          </button>
+          <button class="btn btn-sm btn-accent" id="btnInspectPeak" disabled>Inspect Peak Media Share Date</button>
           <button class="btn btn-sm" id="btnResetZoom">Reset Zoom</button>
         </div>
       </div>
