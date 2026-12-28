@@ -52,6 +52,21 @@ const USER_PROMPT =
   "Accurately capture the background palette/lighting, the cat's exact posture, fur markings, ears, eyes, nose, and whiskers.";
 
 export async function onRequest(context) {
+  if (context.request.method !== "GET") {
+    return new Response(JSON.stringify({ error: "Method not allowed." }), {
+      status: 405,
+      headers: { "Content-Type": "application/json", Allow: "GET" },
+    });
+  }
+
+  // Reject cross-site browser requests while still allowing localhost, preview, and production same-origin calls
+  if (context.request.headers.get("Sec-Fetch-Site") === "cross-site") {
+    return new Response(JSON.stringify({ error: "Forbidden." }), {
+      status: 403,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
   const startTime = Date.now();
   const apiKey = context.env.GEMINI_API_KEY;
 
@@ -191,12 +206,29 @@ export async function onRequest(context) {
       .trim();
 
     const svgMatch = rawHtml.match(/<svg[\s\S]*<\/svg>/i);
-    if (svgMatch) {
-      rawHtml = svgMatch[0];
+    if (!svgMatch) {
+      return new Response(
+        JSON.stringify({
+          error: "Model output did not contain a valid <svg> element.",
+        }),
+        {
+          status: 502,
+          headers: { "Content-Type": "application/json" },
+        }
+      );
     }
 
-    if (!rawHtml) {
-      rawHtml = "<p>No output generated</p>";
+    rawHtml = svgMatch[0]
+      .replace(/<script\b[\s\S]*?<\/script>/gi, "")
+      .replace(/<foreignObject\b[\s\S]*?<\/foreignObject>/gi, "")
+      .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+      .replace(/javascript:/gi, "");
+
+    if (!/\bxmlns=/.test(rawHtml)) {
+      rawHtml = rawHtml.replace(
+        /<svg\b/i,
+        '<svg xmlns="http://www.w3.org/2000/svg"'
+      );
     }
 
     return new Response(

@@ -49,6 +49,50 @@
       overflow: hidden;
     }
 
+    /* Custom Magnetic Cursor — Matches index.html */
+    .custom-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 12px;
+      height: 12px;
+      background: var(--brick);
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate3d(-100px, -100px, 0) translate(-50%, -50%);
+      transition: width 0.3s cubic-bezier(0.25, 1, 0.5, 1),
+                  height 0.3s cubic-bezier(0.25, 1, 0.5, 1),
+                  background-color 0.3s ease,
+                  opacity 0.2s ease;
+      z-index: 9999;
+      mix-blend-mode: difference;
+      will-change: transform;
+      opacity: 0;
+    }
+
+    .custom-cursor-follower {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 40px;
+      height: 40px;
+      border: 1px solid rgba(224, 122, 82, 0.5);
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate3d(-100px, -100px, 0) translate(-50%, -50%);
+      transition: opacity 0.2s ease;
+      z-index: 9998;
+      will-change: transform;
+      opacity: 0;
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      .custom-cursor,
+      .custom-cursor-follower {
+        display: none;
+      }
+    }
+
     /* Header — Matches index.html & converter.html */
     header {
       width: 100%;
@@ -1203,10 +1247,18 @@
         max-height: 70vh;
         z-index: 900;
       }
+      .custom-cursor,
+      .custom-cursor-follower {
+        display: none;
+      }
     }
   </style>
 </head>
 <body>
+
+  <!-- Custom Magnetic Cursor -->
+  <div class="custom-cursor" id="cursor"></div>
+  <div class="custom-cursor-follower" id="cursor-follower"></div>
 
   <!-- Header -->
   <header>
@@ -1503,6 +1555,73 @@
   <div class="toast" id="toast">Notification</div>
 
   <script>
+    // =========================================================================
+    // CUSTOM MAGNETIC CURSOR (Matches index.html, GPU-composited & idle-paused)
+    // =========================================================================
+    (function initMagneticCursor() {
+      const cursor = document.getElementById("cursor");
+      const follower = document.getElementById("cursor-follower");
+      if (!cursor || !follower || window.matchMedia("(hover: none), (pointer: coarse)").matches) {
+        return;
+      }
+
+      let mouseX = window.innerWidth / 2;
+      let mouseY = window.innerHeight / 2;
+      let followerX = mouseX;
+      let followerY = mouseY;
+      let hasMoved = false;
+      let rafId = null;
+
+      function animateCursor() {
+        const dx = mouseX - followerX;
+        const dy = mouseY - followerY;
+        followerX += dx * 0.15;
+        followerY += dy * 0.15;
+        follower.style.transform = `translate3d(${followerX}px, ${followerY}px, 0) translate(-50%, -50%)`;
+
+        if (Math.abs(dx) > 0.15 || Math.abs(dy) > 0.15) {
+          rafId = requestAnimationFrame(animateCursor);
+        } else {
+          followerX = mouseX;
+          followerY = mouseY;
+          follower.style.transform = `translate3d(${followerX}px, ${followerY}px, 0) translate(-50%, -50%)`;
+          rafId = null;
+        }
+      }
+
+      window.addEventListener("mousemove", (e) => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+        cursor.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0) translate(-50%, -50%)`;
+
+        if (!hasMoved) {
+          hasMoved = true;
+          followerX = mouseX;
+          followerY = mouseY;
+          follower.style.transform = `translate3d(${followerX}px, ${followerY}px, 0) translate(-50%, -50%)`;
+          cursor.style.opacity = "1";
+          follower.style.opacity = "1";
+          return;
+        }
+
+        if (rafId === null) {
+          rafId = requestAnimationFrame(animateCursor);
+        }
+      }, { passive: true });
+
+      document.addEventListener("mouseleave", () => {
+        cursor.style.opacity = "0";
+        follower.style.opacity = "0";
+      });
+
+      document.addEventListener("mouseenter", () => {
+        if (hasMoved) {
+          cursor.style.opacity = "1";
+          follower.style.opacity = "1";
+        }
+      });
+    })();
+
     // =========================================================================
     // CONFIGURATION
     // If your Worker lives on a separate subdomain, change these URLs accordingly

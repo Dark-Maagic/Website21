@@ -50,29 +50,45 @@
     /* Custom Cursor */
     .custom-cursor {
       position: fixed;
+      top: 0;
+      left: 0;
       width: 12px;
       height: 12px;
       background: var(--brick);
       border-radius: 50%;
       pointer-events: none;
-      transform: translate(-50%, -50%);
-      transition: width 0.3s cubic-bezier(0.25, 1, 0.5, 1), 
-                  height 0.3s cubic-bezier(0.25, 1, 0.5, 1), 
-                  background-color 0.3s ease;
+      opacity: 0;
+      will-change: transform;
+      transform: translate3d(-100px, -100px, 0) translate(-50%, -50%);
+      transition: width 0.3s cubic-bezier(0.25, 1, 0.5, 1),
+                  height 0.3s cubic-bezier(0.25, 1, 0.5, 1),
+                  background-color 0.3s ease,
+                  opacity 0.2s ease;
       z-index: 9999;
       mix-blend-mode: difference;
     }
 
     .custom-cursor-follower {
       position: fixed;
+      top: 0;
+      left: 0;
       width: 40px;
       height: 40px;
       border: 1px solid rgba(224, 122, 82, 0.5);
       border-radius: 50%;
       pointer-events: none;
-      transform: translate(-50%, -50%);
-      transition: transform 0.15s ease-out;
+      opacity: 0;
+      will-change: transform;
+      transform: translate3d(-100px, -100px, 0) translate(-50%, -50%);
+      transition: opacity 0.2s ease;
       z-index: 9998;
+    }
+
+    @media (pointer: coarse) {
+      .custom-cursor,
+      .custom-cursor-follower {
+        display: none;
+      }
     }
 
     /* Navigation */
@@ -234,6 +250,13 @@
       width: 100%;
       max-width: 1100px;
       margin-bottom: 16px;
+    }
+
+    @media (min-width: 961px) {
+      .button-group button {
+        width: var(--locked-width, auto);
+        height: var(--locked-height, auto);
+      }
     }
 
     button {
@@ -1307,32 +1330,54 @@
 
   <script>
     // ============================================================================
-    // 1. CUSTOM MAGNETIC CURSOR
+    // 1. CUSTOM MAGNETIC CURSOR (GPU-COMPOSITED & IDLE-PAUSED)
     // ============================================================================
     const cursor = document.getElementById('cursor');
     const follower = document.getElementById('cursor-follower');
-    let mouseX = window.innerWidth / 2, mouseY = window.innerHeight / 2;
-    let followerX = mouseX, followerY = mouseY;
 
-    window.addEventListener('mousemove', (e) => {
-      mouseX = e.clientX;
-      mouseY = e.clientY;
-      if (cursor) {
-        cursor.style.left = `${mouseX}px`;
-        cursor.style.top = `${mouseY}px`;
-      }
-    });
+    if (cursor && follower && window.matchMedia('(pointer: fine)').matches) {
+      let mouseX = -100, mouseY = -100;
+      let followerX = -100, followerY = -100;
+      let cursorInitialized = false;
+      let cursorRafId = null;
 
-    function animateCursor() {
-      if (follower) {
-        followerX += (mouseX - followerX) * 0.15;
-        followerY += (mouseY - followerY) * 0.15;
-        follower.style.left = `${followerX}px`;
-        follower.style.top = `${followerY}px`;
+      function animateCursor() {
+        const dx = mouseX - followerX;
+        const dy = mouseY - followerY;
+
+        if (Math.abs(dx) < 0.15 && Math.abs(dy) < 0.15) {
+          followerX = mouseX;
+          followerY = mouseY;
+          follower.style.transform = `translate3d(${followerX}px, ${followerY}px, 0) translate(-50%, -50%)`;
+          cursorRafId = null;
+          return;
+        }
+
+        followerX += dx * 0.15;
+        followerY += dy * 0.15;
+        follower.style.transform = `translate3d(${followerX}px, ${followerY}px, 0) translate(-50%, -50%)`;
+        cursorRafId = requestAnimationFrame(animateCursor);
       }
-      requestAnimationFrame(animateCursor);
+
+      window.addEventListener('mousemove', (e) => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+
+        if (!cursorInitialized) {
+          followerX = mouseX;
+          followerY = mouseY;
+          cursor.style.opacity = '1';
+          follower.style.opacity = '1';
+          cursorInitialized = true;
+        }
+
+        cursor.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0) translate(-50%, -50%)`;
+
+        if (!cursorRafId) {
+          cursorRafId = requestAnimationFrame(animateCursor);
+        }
+      }, { passive: true });
     }
-    animateCursor();
 
     // ============================================================================
     // 2. DOM REFERENCES & STATE
@@ -1965,8 +2010,6 @@
     const fetchGeminiBtn = document.getElementById('fetch-gemini-btn');
     let activeCapability = 'idle';
     let geminiRequestId = 0;
-    let closeRevealTimer = null;
-    let canCloseActive = false;
 
     const GEMINI_LOADER_HTML = `
       <div class="gemini-loader-wrap">
@@ -1980,11 +2023,11 @@
       </div>
     `;
 
-    // Locks button dimensions before changing text and smoothly cross-fades the label
+    // Locks desktop dimensions via CSS variables so mobile layouts override cleanly on resize
     function setButtonLabelSmooth(btn, newText) {
-      if (window.innerWidth > 960 && !btn.style.width) {
-        btn.style.width = `${btn.offsetWidth}px`;
-        btn.style.height = `${btn.offsetHeight}px`;
+      if (window.innerWidth > 960 && !btn.style.getPropertyValue('--locked-width')) {
+        btn.style.setProperty('--locked-width', `${btn.offsetWidth}px`);
+        btn.style.setProperty('--locked-height', `${btn.offsetHeight}px`);
       }
       let span = btn.querySelector('.btn-label-inner');
       if (!span) {
@@ -1994,32 +2037,30 @@
         btn.textContent = '';
         btn.appendChild(span);
       }
-      if (span.textContent === newText) return;
+      if (btn._targetLabel === newText) return;
+
+      if (btn._swapTimer) {
+        clearTimeout(btn._swapTimer);
+        btn._swapTimer = null;
+      }
+      btn._targetLabel = newText;
+
+      if (span.textContent === newText) {
+        span.classList.remove('swapping');
+        return;
+      }
 
       span.classList.add('swapping');
-      setTimeout(() => {
+      btn._swapTimer = setTimeout(() => {
         span.textContent = newText;
         span.classList.remove('swapping');
+        btn._swapTimer = null;
       }, 230);
-    }
-
-    function scheduleCloseButtonReveal(btn) {
-      canCloseActive = false;
-      if (closeRevealTimer) clearTimeout(closeRevealTimer);
-      closeRevealTimer = setTimeout(() => {
-        canCloseActive = true;
-        setButtonLabelSmooth(btn, 'Close ✕');
-      }, 3000);
     }
 
     function switchActiveCapability(mode) {
       activeCapability = mode;
       geminiRequestId++;
-      canCloseActive = false;
-      if (closeRevealTimer) {
-        clearTimeout(closeRevealTimer);
-        closeRevealTimer = null;
-      }
 
       // 1. Stop ASCII sandbox & clear overlay
       sandboxActive = false;
@@ -2073,14 +2114,12 @@
 
     fetchCatBtn.addEventListener('click', async () => {
       if (activeCapability === 'cat') {
-        if (canCloseActive) {
-          switchActiveCapability('idle');
-        }
+        switchActiveCapability('idle');
         return;
       }
 
       switchActiveCapability('cat');
-      scheduleCloseButtonReveal(fetchCatBtn);
+      setButtonLabelSmooth(fetchCatBtn, 'Close ✕');
       prefetchWorkerCat();
 
       const nextUrl = CAT_RASTER_POOL[catSourceIndex % CAT_RASTER_POOL.length];
@@ -2121,7 +2160,7 @@
     });
 
     // ============================================================================
-    // 7. BUTTON 2: GEMINI PHOTO-TO-SVG/HTML PIPELINE (INSTANT PREVIEW + PREFETCH)
+    // 7. BUTTON 2: GEMINI PHOTO-TO-SVG/HTML PIPELINE (ON-DEMAND + SANDBOXED SVG)
     // ============================================================================
     const GEMINI_CAT_IDS = [
       'photo-1514888286974-6c03e2ca1dba',
@@ -2138,70 +2177,64 @@
       'photo-1519052537078-e6302a4968d4'
     ];
 
-    let geminiCatOrder = GEMINI_CAT_IDS
+    const geminiCatOrder = GEMINI_CAT_IDS
       .map((_, idx) => idx)
       .sort(() => Math.random() - 0.5);
     let geminiCatCursor = 0;
-    let prefetchedGeminiJob = null;
-
-    function getNextGeminiCatIndex() {
-      const idx = geminiCatOrder[geminiCatCursor % geminiCatOrder.length];
-      geminiCatCursor++;
-      return idx;
-    }
 
     function getGeminiDisplayUrl(index) {
       return `https://images.unsplash.com/${GEMINI_CAT_IDS[index]}?auto=format&fit=crop&w=700&q=80`;
     }
 
-    function createGeminiJob() {
-      const index = getNextGeminiCatIndex();
-      const previewUrl = getGeminiDisplayUrl(index);
-
-      // Pre-warm the browser's image cache for the source photo
-      const preloadImg = new Image();
-      preloadImg.src = previewUrl;
-
-      const promise = fetch(`/api/gemini?index=${index}`).then(async (res) => {
-        const data = await res.json();
-        return { ok: res.ok && !data.error, data };
-      });
-
-      return { index, previewUrl, promise };
+    function getNextGeminiCatIndex() {
+      const idx = geminiCatOrder[geminiCatCursor % geminiCatOrder.length];
+      geminiCatCursor++;
+      // Preload only the next static Unsplash photo (free, zero Gemini calls)
+      const upcomingIdx = geminiCatOrder[geminiCatCursor % geminiCatOrder.length];
+      const preload = new Image();
+      preload.src = getGeminiDisplayUrl(upcomingIdx);
+      return idx;
     }
 
-    function ensureGeminiPrefetch() {
-      if (!prefetchedGeminiJob) {
-        prefetchedGeminiJob = createGeminiJob();
+    function renderSandboxedSvg(container, rawSvg) {
+      let svg = (rawSvg || '').trim();
+      if (!/^<svg\b/i.test(svg)) {
+        container.textContent = 'Model did not return valid SVG markup.';
+        return;
       }
+      // Standalone SVG data URIs require the XML namespace to render in <img>
+      if (!/\bxmlns=/.test(svg)) {
+        svg = svg.replace(/<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+      }
+      const img = document.createElement('img');
+      img.alt = 'Gemini-generated geometric cat illustration';
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      img.style.width = '100%';
+      img.style.height = 'auto';
+      img.style.display = 'block';
+      img.style.border = 'none';
+      container.replaceChildren(img);
     }
-
-    // Start pre-computing in the background as soon as the user hovers or focuses the button
-    fetchGeminiBtn.addEventListener('mouseenter', ensureGeminiPrefetch, { passive: true });
-    fetchGeminiBtn.addEventListener('focus', ensureGeminiPrefetch, { passive: true });
 
     fetchGeminiBtn.addEventListener('click', async () => {
       if (activeCapability === 'gemini') {
-        if (canCloseActive) {
-          switchActiveCapability('idle');
-        }
+        switchActiveCapability('idle');
         return;
       }
 
       switchActiveCapability('gemini');
-      scheduleCloseButtonReveal(fetchGeminiBtn);
+      setButtonLabelSmooth(fetchGeminiBtn, 'Close ✕');
       const currentReqId = geminiRequestId;
 
-      // Use the already in-flight/completed prefetch job, or create one immediately
-      const job = prefetchedGeminiJob || createGeminiJob();
-      prefetchedGeminiJob = null;
+      const index = getNextGeminiCatIndex();
+      const previewUrl = getGeminiDisplayUrl(index);
 
       terminalStatus.textContent = 'EXECUTING // /API/GEMINI';
       terminalHint.textContent = 'Vector SVG Synthesis Pipeline';
       output.innerHTML = GEMINI_LOADER_HTML;
 
       // Immediately reveal the comparison cards with the source photo on the left
-      sourceImg.src = job.previewUrl;
+      sourceImg.src = previewUrl;
       htmlArtContainer.innerHTML = `
         <svg viewBox="0 0 400 400" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
           <rect width="400" height="400" fill="#1a1918"/>
@@ -2212,10 +2245,11 @@
       displayArea.style.display = 'flex';
 
       try {
-        const { ok, data } = await job.promise;
+        const res = await fetch(`/api/gemini?index=${index}`);
+        const data = await res.json();
         if (currentReqId !== geminiRequestId) return;
 
-        if (!ok) {
+        if (!res.ok || data.error) {
           terminalStatus.textContent = 'ERROR // PIPELINE HALTED';
           output.textContent = 'API Error:\n' + JSON.stringify(data, null, 2);
           return;
@@ -2224,12 +2258,9 @@
         terminalStatus.textContent = 'COMPLETE // 200 OK';
         const timingText = data.latencyMs ? ` in ${(data.latencyMs / 1000).toFixed(2)}s` : '';
         output.textContent = `Synthesis complete${timingText}. Engine target: ${data.modelUsed || 'Gemini'}`;
-        sourceImg.src = data.sourceImageUrl || job.previewUrl;
-        htmlArtContainer.innerHTML = data.generatedHtml;
+        sourceImg.src = data.sourceImageUrl || previewUrl;
+        renderSandboxedSvg(htmlArtContainer, data.generatedHtml);
         displayArea.style.display = 'flex';
-
-        // Pre-warm the next random cat in the background for the next click
-        ensureGeminiPrefetch();
       } catch (error) {
         if (currentReqId !== geminiRequestId) return;
         terminalStatus.textContent = 'NETWORK EXCEPTION';
