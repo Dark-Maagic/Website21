@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
- <title>Gabriel Forman — GIF to ASCII Converter</title>
+  <title>Gabriel Forman — GIF to ASCII Converter</title>
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,6 +21,8 @@
       --accent-contrast: #121110;
       --accent-dim: rgba(194, 94, 56, 0.18);
       --accent-glow: rgba(224, 122, 82, 0.35);
+      --cursor-dot: #c25e38;
+      --cursor-ring: rgba(224, 122, 82, 0.5);
       --bg-dark: #121110;
       --bg-card: #1a1918;
       --bg-card-border: rgba(232, 228, 223, 0.12);
@@ -50,14 +52,63 @@
       transition: background-color 0.25s ease, color 0.25s ease;
     }
 
+    /* Custom Magnetic Cursor (Matches index.html) */
+    .custom-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 12px;
+      height: 12px;
+      background: var(--cursor-dot);
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0;
+      will-change: transform;
+      transition: width 0.3s cubic-bezier(0.25, 1, 0.5, 1),
+                  height 0.3s cubic-bezier(0.25, 1, 0.5, 1),
+                  background-color 0.3s ease,
+                  opacity 0.2s ease;
+      z-index: 9999;
+      mix-blend-mode: difference;
+    }
+
+    .custom-cursor.active {
+      width: 18px;
+      height: 18px;
+    }
+
+    .custom-cursor-follower {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--cursor-ring);
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0;
+      will-change: transform;
+      transition: width 0.25s cubic-bezier(0.25, 1, 0.5, 1),
+                  height 0.25s cubic-bezier(0.25, 1, 0.5, 1),
+                  border-color 0.25s ease,
+                  opacity 0.2s ease;
+      z-index: 9998;
+    }
+
+    .custom-cursor-follower.active {
+      width: 52px;
+      height: 52px;
+    }
+
     /* Header — Matches index.html */
     header {
       width: 100%;
       z-index: 1000;
-      padding: 24px 48px;
+      padding: 15px 48px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 16px;
       background: linear-gradient(180deg, rgba(18,17,16,0.95) 0%, rgba(26,25,24,0.85) 100%);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--bg-card-border);
@@ -72,6 +123,7 @@
       color: var(--text);
       text-decoration: none;
       font-weight: 600;
+      white-space: nowrap;
     }
 
     nav {
@@ -88,6 +140,7 @@
       text-transform: uppercase;
       font-weight: 500;
       transition: color 0.3s ease;
+      white-space: nowrap;
     }
 
     nav a:hover {
@@ -238,6 +291,7 @@
 
     .url-input {
       flex: 1;
+      min-width: 0;
       background: var(--bg-dark);
       border: 1px solid var(--bg-card-border);
       color: var(--text);
@@ -256,7 +310,7 @@
       display: flex;
       gap: 4px;
       align-items: center;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
       margin-bottom: 12px;
     }
 
@@ -433,6 +487,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       margin-bottom: 12px;
       font-size: 0.82rem;
     }
@@ -486,6 +541,7 @@
     /* Main Viewport Stage */
     .viewport-stage {
       flex: 1;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       position: relative;
@@ -501,7 +557,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      flex-wrap: wrap;
+      gap: 10px 12px;
       z-index: 10;
       transition: background-color 0.25s ease, border-color 0.25s ease;
     }
@@ -509,19 +566,29 @@
     .player-controls {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
       gap: 8px;
     }
 
     .timeline-container {
       display: flex;
       align-items: center;
-      gap: 12px;
-      flex: 1;
+      gap: 10px;
+      flex: 1 1 220px;
+      min-width: 180px;
       max-width: 420px;
     }
 
     .timeline-slider {
       flex: 1;
+      margin-top: 0;
     }
 
     .frame-badge {
@@ -560,7 +627,7 @@
       transition: background-color 0.25s, color 0.25s;
     }
 
-    /* Original GIF preview overlay */
+    /* Original Media preview overlay */
     .preview-box {
       position: absolute;
       bottom: 20px;
@@ -594,6 +661,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
 
     /* Footer Attribution */
@@ -633,6 +701,7 @@
       justify-content: center;
       align-items: center;
       z-index: 150;
+      padding: 16px;
     }
 
     .progress-card {
@@ -640,7 +709,8 @@
       border: 1px solid var(--bg-card-border);
       border-radius: 10px;
       padding: 24px;
-      width: 320px;
+      width: 100%;
+      max-width: 320px;
       text-align: center;
       box-shadow: 0 12px 36px rgba(0,0,0,0.7);
     }
@@ -823,6 +893,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
       background: rgba(0, 0, 0, 0.2);
     }
 
@@ -842,17 +914,151 @@
       transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
       z-index: 1000;
       box-shadow: 0 4px 16px var(--accent-glow);
+      text-align: center;
+      max-width: 90vw;
     }
 
     .toast.show {
       transform: translateX(-50%) translateY(0);
     }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1200px) {
+      :root {
+        --panel-width: 325px;
+      }
+
+      header {
+        padding: 14px 28px;
+      }
+
+      nav {
+        gap: 22px;
+      }
+    }
+
+    @media (max-width: 960px) {
+      body {
+        height: auto;
+        min-height: 100vh;
+        overflow-y: auto;
+        overflow-x: hidden;
+      }
+
+      header {
+        padding: 14px 20px;
+      }
+
+      .geo-accent {
+        display: none !important;
+      }
+
+      nav {
+        gap: 18px;
+      }
+
+      nav a {
+        font-size: 0.78rem;
+      }
+
+      .app-container {
+        flex-direction: column-reverse;
+        overflow: visible;
+        min-height: auto;
+      }
+
+      .sidebar-toggle-btn {
+        display: none;
+      }
+
+      .sidebar {
+        width: 100% !important;
+        min-width: 0 !important;
+        border-right: none;
+        border-top: 1px solid var(--bg-card-border);
+        overflow-y: visible;
+        padding: 18px 16px 24px;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+      }
+
+      .viewport-stage {
+        min-height: 62vh;
+        overflow: visible;
+      }
+
+      .viewport-toolbar {
+        padding: 10px 14px;
+      }
+
+      .timeline-container {
+        flex: 1 1 100%;
+        max-width: 100%;
+        order: 3;
+      }
+
+      .ascii-wrapper {
+        min-height: 46vh;
+        padding: 16px;
+      }
+
+      .preview-box {
+        bottom: 12px;
+        right: 12px;
+        max-width: 124px;
+        padding: 6px;
+      }
+
+      .preview-box img {
+        max-height: 82px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      header {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px 20px;
+      }
+
+      .brand {
+        font-size: 1rem;
+      }
+
+      .viewport-toolbar {
+        justify-content: center;
+      }
+
+      .player-controls,
+      .toolbar-actions {
+        justify-content: center;
+      }
+
+      .modal-overlay {
+        padding: 10px;
+      }
+
+      .modal-body {
+        padding: 14px;
+      }
+    }
+
+    @media (max-width: 860px), (hover: none), (pointer: coarse) {
+      .custom-cursor,
+      .custom-cursor-follower {
+        display: none;
+      }
+    }
   </style>
 </head>
 <body>
 
+  <!-- Custom Magnetic Cursor -->
+  <div class="custom-cursor" id="cursor"></div>
+  <div class="custom-cursor-follower" id="cursor-follower"></div>
+
   <!-- Header -->
-  <header style="padding: 15px 48px;">
+  <header>
     <a href="index.html" class="brand">Gabriel Forman</a>
 
     <!-- Original Lengthened Symbol Re-Proportioned to Match demo.html -->
@@ -984,7 +1190,7 @@
         </div>
 
         <!-- Webcam & Sprite Sheet Slicer Row -->
-        <div style="display: flex; gap: 6px; align-items: center; justify-content: space-between; margin-top: 8px;">
+        <div style="display: flex; gap: 6px; align-items: center; justify-content: space-between; margin-top: 8px; flex-wrap: wrap;">
           <button class="btn btn-sm" id="btnWebcamToggle" style="flex: 1;">Live Webcam</button>
           <button class="btn btn-sm btn-accent" id="btnWebcamRecord" style="display: none; flex: 1;">Capture 2s Loop</button>
           <div style="display: flex; align-items: center; gap: 4px; background: rgba(0,0,0,0.25); border: 1px solid var(--bg-card-border); padding: 3px 6px; border-radius: 4px;" title="Slice static PNG/JPG Sprite Sheets into Cols × Rows frames">
@@ -1165,7 +1371,7 @@
           <span class="frame-badge" id="frameDisplay">Frame 0 / 0</span>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 8px;">
+        <div class="toolbar-actions">
           <span style="font-size: 0.74rem; color: var(--text-muted);">Speed:</span>
           <select id="speedSelect" style="width: 74px; padding: 3px 6px; font-size: 0.74rem;">
             <option value="0.25">0.25x</option>
@@ -1185,19 +1391,19 @@
         <pre id="asciiOutput"></pre>
       </div>
 
-      <!-- Original GIF PIP overlay preview -->
+      <!-- Original Media PIP overlay preview -->
       <div class="preview-box" id="previewBox">
         <div class="preview-header">
-          <span>Source GIF</span>
+          <span id="previewSourceLabel">Source GIF</span>
           <span id="gifDimBadge" style="color: var(--accent);">--×--</span>
         </div>
-        <img id="gifPreview" alt="GIF Preview" />
+        <img id="gifPreview" alt="Media Preview" />
       </div>
 
       <!-- Loading / Conversion Progress Overlay -->
       <div class="progress-overlay" id="progressOverlay">
         <div class="progress-card">
-          <h3 style="font-size: 1rem; margin-bottom: 6px;">Processing GIF</h3>
+          <h3 style="font-size: 1rem; margin-bottom: 6px;" id="progressTitle">Processing Media</h3>
           <p style="font-size: 0.78rem; color: var(--text-muted);" id="progressSub">Running Victor Ribeiro's imgToAscii algorithm across frames...</p>
           <div class="progress-bar-bg">
             <div class="progress-bar-fill" id="progressBarFill"></div>
@@ -1486,6 +1692,85 @@
   </script>
 
   <!-- ========================================================================= -->
+  <!-- CUSTOM MAGNETIC CURSOR (MATCHES index.html, GPU-COMPOSITED & IDLE-SAFE)   -->
+  <!-- ========================================================================= -->
+  <script>
+    (() => {
+      const cursor = document.getElementById('cursor');
+      const follower = document.getElementById('cursor-follower');
+      if (!cursor || !follower) return;
+
+      const isCoarse = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+      if (isCoarse) return;
+
+      let mouseX = window.innerWidth / 2;
+      let mouseY = window.innerHeight / 2;
+      let followerX = mouseX;
+      let followerY = mouseY;
+      let cursorVisible = false;
+      let cursorRafId = null;
+
+      function positionEl(el, x, y) {
+        el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+      }
+
+      function animateCursor() {
+        const dx = mouseX - followerX;
+        const dy = mouseY - followerY;
+        followerX += dx * 0.15;
+        followerY += dy * 0.15;
+        positionEl(follower, followerX, followerY);
+
+        if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1) {
+          cursorRafId = requestAnimationFrame(animateCursor);
+        } else {
+          followerX = mouseX;
+          followerY = mouseY;
+          positionEl(follower, followerX, followerY);
+          cursorRafId = null;
+        }
+      }
+
+      window.addEventListener('mousemove', (e) => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+        if (!cursorVisible) {
+          followerX = mouseX;
+          followerY = mouseY;
+          cursor.style.opacity = '1';
+          follower.style.opacity = '1';
+          cursorVisible = true;
+        }
+        positionEl(cursor, mouseX, mouseY);
+        if (!cursorRafId) {
+          cursorRafId = requestAnimationFrame(animateCursor);
+        }
+      }, { passive: true });
+
+      document.addEventListener('mouseleave', () => {
+        cursor.style.opacity = '0';
+        follower.style.opacity = '0';
+        cursorVisible = false;
+      });
+
+      const interactiveSelector = 'a, button, select, input, label, .dropzone';
+      document.addEventListener('mouseover', (e) => {
+        if (e.target.closest(interactiveSelector)) {
+          cursor.classList.add('active');
+          follower.classList.add('active');
+        }
+      }, { passive: true });
+
+      document.addEventListener('mouseout', (e) => {
+        if (e.target.closest(interactiveSelector)) {
+          cursor.classList.remove('active');
+          follower.classList.remove('active');
+        }
+      }, { passive: true });
+    })();
+  </script>
+
+  <!-- ========================================================================= -->
   <!-- APPLICATION ORCHESTRATION & MULTI-SOURCE ANIMATION ENGINE                 -->
   <!-- ========================================================================= -->
   <script type="module">
@@ -1504,6 +1789,8 @@
         accentContrast: '#000000',
         accentDim: 'rgba(0, 240, 255, 0.15)',
         accentGlow: 'rgba(0, 240, 255, 0.45)',
+        cursorDot: '#00f0ff',
+        cursorRing: 'rgba(0, 240, 255, 0.45)',
         bgDark: '#0a0c13',
         bgCard: '#131824',
         bgCardBorder: '#1e2638',
@@ -1518,6 +1805,8 @@
         accentContrast: '#000000',
         accentDim: 'rgba(0, 255, 102, 0.15)',
         accentGlow: 'rgba(0, 255, 102, 0.45)',
+        cursorDot: '#00ff66',
+        cursorRing: 'rgba(0, 255, 102, 0.45)',
         bgDark: '#030804',
         bgCard: '#09140b',
         bgCardBorder: '#122617',
@@ -1532,6 +1821,8 @@
         accentContrast: '#000000',
         accentDim: 'rgba(255, 176, 0, 0.18)',
         accentGlow: 'rgba(255, 176, 0, 0.45)',
+        cursorDot: '#ffb000',
+        cursorRing: 'rgba(255, 176, 0, 0.5)',
         bgDark: '#0e0a05',
         bgCard: '#1a1309',
         bgCardBorder: '#2e210f',
@@ -1546,6 +1837,8 @@
         accentContrast: '#121110',
         accentDim: 'rgba(194, 94, 56, 0.18)',
         accentGlow: 'rgba(224, 122, 82, 0.35)',
+        cursorDot: '#c25e38',
+        cursorRing: 'rgba(224, 122, 82, 0.5)',
         bgDark: '#121110',
         bgCard: '#1a1918',
         bgCardBorder: 'rgba(232, 228, 223, 0.12)',
@@ -1560,6 +1853,8 @@
         accentContrast: '#ffffff',
         accentDim: 'rgba(17, 24, 39, 0.1)',
         accentGlow: 'rgba(17, 24, 39, 0.2)',
+        cursorDot: '#c25e38',
+        cursorRing: 'rgba(17, 24, 39, 0.4)',
         bgDark: '#e5e7eb',
         bgCard: '#f3f4f6',
         bgCardBorder: '#d1d5db',
@@ -1613,7 +1908,6 @@
     const chkAlphaSpace = document.getElementById('chkAlphaSpace');
     const chkDeduplicate = document.getElementById('chkDeduplicate');
     const dedupBadge = document.getElementById('dedupBadge');
-    const btnReconvert = document.getElementById('btnReconvert');
 
     const btnColorMode = document.getElementById('btnColorMode');
     const btnMonoMode = document.getElementById('btnMonoMode');
@@ -1634,8 +1928,10 @@
 
     const asciiOutput = document.getElementById('asciiOutput');
     const gifPreview = document.getElementById('gifPreview');
+    const previewSourceLabel = document.getElementById('previewSourceLabel');
     const gifDimBadge = document.getElementById('gifDimBadge');
     const progressOverlay = document.getElementById('progressOverlay');
+    const progressTitle = document.getElementById('progressTitle');
     const progressBarFill = document.getElementById('progressBarFill');
     const progressStatus = document.getElementById('progressStatus');
     const progressSub = document.getElementById('progressSub');
@@ -1688,6 +1984,8 @@
       root.style.setProperty('--accent-contrast', config.accentContrast);
       root.style.setProperty('--accent-dim', config.accentDim);
       root.style.setProperty('--accent-glow', config.accentGlow);
+      root.style.setProperty('--cursor-dot', config.cursorDot);
+      root.style.setProperty('--cursor-ring', config.cursorRing);
       root.style.setProperty('--bg-dark', config.bgDark);
       root.style.setProperty('--bg-card', config.bgCard);
       root.style.setProperty('--bg-card-border', config.bgCardBorder);
@@ -1720,7 +2018,27 @@
       return String.fromCharCode(h[0], h[1], h[2]) === 'GIF';
     }
 
-    async function fetchOnlineGif(targetUrl) {
+    function detectImageMime(buffer, contentType = '') {
+      const cleanType = (contentType || '').split(';')[0].trim().toLowerCase();
+      if (isValidGif(buffer)) return 'image/gif';
+
+      const b = new Uint8Array(buffer.slice(0, 12));
+      // PNG: 89 50 4E 47
+      if (b.length >= 4 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return 'image/png';
+      // JPEG: FF D8 FF
+      if (b.length >= 3 && b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return 'image/jpeg';
+      // WebP: RIFF....WEBP
+      if (b.length >= 12 &&
+          String.fromCharCode(b[0], b[1], b[2], b[3]) === 'RIFF' &&
+          String.fromCharCode(b[8], b[9], b[10], b[11]) === 'WEBP') return 'image/webp';
+      // BMP: BM
+      if (b.length >= 2 && b[0] === 0x42 && b[1] === 0x4D) return 'image/bmp';
+
+      if (cleanType.startsWith('image/')) return cleanType;
+      return null;
+    }
+
+    async function fetchOnlineMedia(targetUrl) {
       targetUrl = targetUrl.trim();
       if (!targetUrl) throw new Error("Please enter a valid URL.");
 
@@ -1735,26 +2053,42 @@
           const response = await fetch(u);
           if (response.ok) {
             const buffer = await response.arrayBuffer();
-            if (isValidGif(buffer)) return buffer;
+            const mime = detectImageMime(buffer, response.headers.get('content-type') || '');
+            if (mime) {
+              return { buffer, mime };
+            }
           }
         } catch (_) {}
       }
-      throw new Error("Unable to retrieve valid GIF data from this link.");
+      throw new Error("Unable to retrieve valid GIF or image data from this link.");
     }
 
     async function loadGifFromUrl(url) {
       try {
         stopWebcamStream();
         progressOverlay.style.display = 'flex';
+        progressTitle.textContent = "Fetching Remote Media";
+        progressSub.textContent = "Downloading GIF or image asset...";
         progressBarFill.style.width = '15%';
         progressStatus.textContent = "Fetching remote media...";
 
-        const buffer = await fetchOnlineGif(url);
-        const blobUrl = URL.createObjectURL(new Blob([buffer], { type: 'image/gif' }));
-        await loadGifData(buffer, blobUrl);
+        const { buffer, mime } = await fetchOnlineMedia(url);
+        const blobUrl = URL.createObjectURL(new Blob([buffer], { type: mime }));
+
+        if (mime === 'image/gif') {
+          await loadGifData(buffer, blobUrl);
+        } else {
+          const img = new Image();
+          await new Promise((resolve, reject) => {
+            img.onload = resolve;
+            img.onerror = () => reject(new Error("Could not decode image from URL."));
+            img.src = blobUrl;
+          });
+          await sliceSpriteSheetImage(img);
+        }
       } catch (err) {
         progressOverlay.style.display = 'none';
-        alert(err.message || "Failed to load GIF from URL.");
+        alert(err.message || "Failed to load GIF or image from URL.");
       }
     }
 
@@ -1872,6 +2206,7 @@
       stopWebcamStream();
       stopAnimation();
       progressOverlay.style.display = 'flex';
+      progressTitle.textContent = "Processing Video";
       progressSub.textContent = "Sampling video frames into canvas sequence...";
       progressBarFill.style.width = '5%';
       progressStatus.textContent = "Loading video metadata...";
@@ -1893,7 +2228,8 @@
       const vw = video.videoWidth || 320;
       const vh = video.videoHeight || 240;
 
-      gifDimBadge.textContent = `${vw}×${vh}px (Video)`;
+      previewSourceLabel.textContent = "Source Video";
+      gifDimBadge.textContent = `${vw}×${vh}px`;
       compositedFrames = [];
 
       for (let i = 0; i < totalFrames; i++) {
@@ -1930,7 +2266,10 @@
       const cellH = Math.max(1, Math.floor(img.height / rows));
 
       gifPreview.src = img.src;
-      gifDimBadge.textContent = `${cellW}×${cellH}px (${cols}×${rows})`;
+      previewSourceLabel.textContent = (cols > 1 || rows > 1) ? "Sprite Sheet" : "Source Image";
+      gifDimBadge.textContent = (cols > 1 || rows > 1)
+        ? `${cellW}×${cellH}px (${cols}×${rows})`
+        : `${cellW}×${cellH}px`;
 
       compositedFrames = [];
       for (let r = 0; r < rows; r++) {
@@ -1968,21 +2307,27 @@
         btnWebcamToggle.textContent = "Stop Cam";
         btnWebcamToggle.classList.add('btn-accent');
         btnWebcamRecord.style.display = 'inline-flex';
-        gifDimBadge.textContent = `LIVE CAM`;
+        previewSourceLabel.textContent = "Live Webcam";
+        gifDimBadge.textContent = `LIVE`;
 
         const snapCanvas = document.createElement('canvas');
-        const snapCtx = snapCanvas.getContext('2d');
+        const snapCtx = snapCanvas.getContext('2d', { willReadFrequently: true });
+        let previewTick = 0;
 
-        webcamInterval = setInterval(async () => {
+        webcamInterval = setInterval(() => {
           if (!webcamStream || video.readyState < 2) return;
           const vw = video.videoWidth || 160;
           const vh = video.videoHeight || 120;
-          snapCanvas.width = vw;
-          snapCanvas.height = vh;
+          if (snapCanvas.width !== vw || snapCanvas.height !== vh) {
+            snapCanvas.width = vw;
+            snapCanvas.height = vh;
+          }
           snapCtx.drawImage(video, 0, 0, vw, vh);
 
-          const dataUrl = snapCanvas.toDataURL('image/png');
-          gifPreview.src = dataUrl;
+          // Throttle lightweight JPEG PiP preview to every 2nd tick (200ms)
+          if (previewTick++ % 2 === 0) {
+            gifPreview.src = snapCanvas.toDataURL('image/jpeg', 0.65);
+          }
 
           if (isRecordingWebcam) {
             const copy = document.createElement('canvas');
@@ -1997,10 +2342,10 @@
             }
           }
 
+          // Synchronous direct-canvas fast path (zero PNG encode/decode overhead)
           const size = parseFloat(sizeInput.value);
           const charType = charTypeSelect.value === 'custom' ? 'custom' : parseInt(charTypeSelect.value, 10);
-          const conv = new imgToAscii(dataUrl, size, charType, getCurrentAlgorithmOptions());
-          await conv.loadImage;
+          const conv = new imgToAscii(snapCanvas, size, charType, getCurrentAlgorithmOptions());
           if (isColorMode) asciiOutput.innerHTML = conv.stringColor;
           else asciiOutput.textContent = conv.string;
         }, 100);
@@ -2027,6 +2372,8 @@
       const captured = [...recordedWebcamFrames];
       stopWebcamStream();
       if (captured.length > 0) {
+        previewSourceLabel.textContent = "Webcam Loop";
+        gifDimBadge.textContent = `${captured[0].canvas.width}×${captured[0].canvas.height}px`;
         compositedFrames = captured;
         await convertAllFrames();
         showToast(`Captured ${captured.length}-frame webcam loop!`);
@@ -2057,6 +2404,7 @@
       if (!silent) {
         stopAnimation();
         progressOverlay.style.display = 'flex';
+        progressTitle.textContent = "Processing Media";
         progressSub.textContent = "Running quantization & pre-processing pipeline...";
         progressBarFill.style.width = '0%';
         progressStatus.textContent = `0 / ${compositedFrames.length} frames`;
@@ -2068,10 +2416,9 @@
       const rawConverted = [];
 
       for (let i = 0; i < compositedFrames.length; i++) {
-        if (myRunId !== conversionRunId) return; // Superseded by newer slider movement
+        if (myRunId !== conversionRunId) return;
 
         const item = compositedFrames[i];
-        // Pass item.canvas directly (synchronous, zero PNG encoding overhead)
         const converter = new imgToAscii(item.canvas, size, charType, opts);
 
         rawConverted.push({
@@ -2122,7 +2469,7 @@
         scrubber.value = 0;
         showFrame(0);
         startAnimation();
-        showToast(`Ready! ${asciiFrames.length} active ASCII frames.`);
+        showToast(`Ready! ${asciiFrames.length} active ASCII frame${asciiFrames.length === 1 ? '' : 's'}.`);
       } else {
         currentFrameIndex = Math.min(currentFrameIndex, asciiFrames.length - 1);
         showFrame(currentFrameIndex);
@@ -2198,6 +2545,7 @@
         }
 
         progressOverlay.style.display = 'flex';
+        progressTitle.textContent = "Processing GIF";
         progressSub.textContent = "Decompressing and compositing GIF frames...";
         progressStatus.textContent = "Analyzing GIF structure...";
 
@@ -2206,6 +2554,7 @@
 
         const width = compositedFrames[0].canvas.width;
         const height = compositedFrames[0].canvas.height;
+        previewSourceLabel.textContent = "Source GIF";
         gifDimBadge.textContent = `${width}×${height}px`;
 
         const optimalSize = Math.min(0.6, Math.max(0.12, +(80 / width).toFixed(2)));
@@ -2322,10 +2671,26 @@
       const theme = themeConfigs[currentThemeKey] || themeConfigs['theme-dark'];
       const cols = asciiFrames[0].ascii.canvas.width;
       const rows = asciiFrames[0].ascii.canvas.height;
-      const charW = 7;
-      const charH = 8;
-      const outW = cols * charW + 12;
-      const outH = rows * charH + 12;
+
+      // Mirror the user's viewport font size & line height (aspect ratio)
+      const fontSize = parseInt(fontSizeInput.value, 10) || 11;
+      const lineHeight = parseInt(lineHeightInput.value, 10) || 6;
+      const fontSpec = `${fontSize}px "Courier New", Courier, monospace`;
+
+      const c = document.createElement('canvas');
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.font = fontSpec;
+      const charW = ctx.measureText('M').width || (fontSize * 0.6);
+      const charH = lineHeight;
+      const padX = 8;
+      const padY = Math.max(8, Math.ceil(fontSize * 0.35));
+
+      const outW = Math.max(16, Math.ceil(cols * charW) + padX * 2);
+      const outH = Math.max(16, Math.ceil(Math.max(0, rows - 1) * charH + fontSize) + padY * 2);
+      c.width = outW;
+      c.height = outH;
+      ctx.font = fontSpec;
+      ctx.textBaseline = 'top';
 
       const palette = [];
       for (let r = 0; r < 6; r++)
@@ -2335,15 +2700,8 @@
       while (palette.length < 256) palette.push(0);
 
       const seq = getPlaybackSequenceIndices();
-      const buf = new Uint8Array(outW * outH * seq.length + 65536);
+      const buf = new Uint8Array(Math.ceil(outW * outH * 1.5) * seq.length + 131072);
       const writer = new window.GifWriter(buf, outW, outH, { loop: 0, palette });
-
-      const c = document.createElement('canvas');
-      c.width = outW;
-      c.height = outH;
-      const ctx = c.getContext('2d', { willReadFrequently: true });
-      ctx.font = 'bold 10px "Courier New", Courier, monospace';
-      ctx.textBaseline = 'top';
 
       for (const fIdx of seq) {
         const frame = asciiFrames[fIdx];
@@ -2355,16 +2713,17 @@
 
         for (let r = 0; r < rows; r++) {
           const line = lines[r] || '';
+          const drawY = padY + r * charH;
           for (let col = 0; col < cols; col++) {
             const ch = line[col] || ' ';
-            if (ch === ' ') continue;
+            if (ch === ' ' || ch === '\u2800') continue;
             if (isColorMode) {
               const p = (r * cols + col) * 4;
               ctx.fillStyle = `rgb(${imgData[p]},${imgData[p + 1]},${imgData[p + 2]})`;
             } else {
               ctx.fillStyle = theme.preFg;
             }
-            ctx.fillText(ch, 6 + col * charW, 6 + r * charH);
+            ctx.fillText(ch, padX + col * charW, drawY);
           }
         }
 
