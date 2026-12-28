@@ -1073,6 +1073,47 @@
       max-width: 96ch;
     }
 
+    .tech-notes-text.is-collapsed .breakdown-extra {
+      display: none;
+    }
+
+    .tech-notes-text:not(.is-collapsed) .breakdown-extra {
+      animation: breakdownReveal 0.3s ease;
+    }
+
+    @keyframes breakdownReveal {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .tech-notes-text.is-collapsed.show-ellipsis::after {
+      content: "…";
+      color: var(--boulder-accent);
+    }
+
+    .expand-breakdown-btn {
+      align-self: flex-start;
+      margin-top: 2px;
+      background: transparent;
+      color: var(--boulder-accent);
+      border: 1px solid var(--boulder-border);
+      padding: 5px 11px;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    .expand-breakdown-btn:hover {
+      background: var(--boulder-soft);
+      border-color: var(--boulder-accent);
+      color: var(--text);
+      transform: translateY(-1px);
+    }
+
     /* ============================================================== */
     /* KINETIC TRANSITION BAND BETWEEN FREESKIING & BOULDERING        */
     /* ============================================================== */
@@ -1843,61 +1884,21 @@
           <div class="datum-bar reverse"></div>
         </div>
 
-        <!-- 3-COLUMN VERTICAL BOULDERING SHOWCASE (9:16 Portrait — video_2, video_3, video_4) -->
+        <!-- 3-COLUMN VERTICAL BOULDERING SHOWCASE (9:16 Portrait — video_3, video_2, video_4) -->
         <div class="portrait-grid">
 
-          <!-- BL-01: video_2.mp4 -->
+          <!-- BL-01: video_3.mp4 -->
           <article class="clip-card reveal"
                    style="--reveal-delay: 0ms;"
                    data-sport="bouldering"
                    data-aspect="portrait"
                    data-code="BL-01"
-                   data-duration="0:31"
-                   data-youtube-id=""
-                   data-local-src="video_2.mp4">
-            <div class="clip-meta-bar">
-              <div class="clip-id-group">
-                <span class="clip-code">BL-01</span>
-                <span class="clip-tag">Roof &amp; Inversion</span>
-              </div>
-              <div class="clip-actions">
-                <span class="clip-duration">0:31</span>
-                <button type="button" class="cinema-btn" data-open-cinema>⤢</button>
-              </div>
-            </div>
-
-            <div class="video-frame aspect-9x16 is-youtube">
-              <iframe width="315" height="576" src="https://www.youtube.com/embed/IO5GsynkWk8" title="PINKV4BATHANGSTART" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-            </div>
-
-            <div class="clip-title-row">
-              <h3 class="clip-title">Roof Cave — Inverted "Bat Hang" Toe-Hook Sequence</h3>
-            </div>
-
-            <!-- TECHNICAL EXPLANATION TEXT BOX (FILL IN LATER) -->
-            <div class="tech-notes-box">
-              <div class="tech-notes-header">
-                <span class="tech-notes-label">Technical Breakdown</span>
-              </div>
-              <!-- EDIT BL-01 TECHNICAL EXPLANATION BELOW -->
-              <p class="tech-notes-text placeholder-cue">
-                Although this pink V4 in the cave had a more straightforward arm-only "campus" beta, my friend and I thought that the small inverted toe hold above the start had to be there for a reason. As it turned out, it was optimal (and intended) to execute the climb via an upside-down "bat hang" double toe hook maneuver, where I could alternate moving my hands and feet up in order to take the stress off my arms. 
-              </p>
-            </div>
-          </article>
-
-          <!-- BL-02: video_3.mp4 -->
-          <article class="clip-card reveal"
-                   style="--reveal-delay: 110ms;"
-                   data-sport="bouldering"
-                   data-aspect="portrait"
-                   data-code="BL-02"
                    data-duration="0:18"
                    data-youtube-id=""
                    data-local-src="video_3.mp4">
             <div class="clip-meta-bar">
               <div class="clip-id-group">
-                <span class="clip-code">BL-02</span>
+                <span class="clip-code">BL-01</span>
                 <span class="clip-tag">Dynamic Swing Dyno</span>
               </div>
               <div class="clip-actions">
@@ -1919,9 +1920,50 @@
               <div class="tech-notes-header">
                 <span class="tech-notes-label">Technical Breakdown</span>
               </div>
+              <!-- EDIT BL-01 TECHNICAL EXPLANATION BELOW -->
+              <p class="tech-notes-text placeholder-cue is-collapsed" data-collapsible>
+                This blue V6 is an interesting problem, because in total the climb only consists of three hand holds, and two moves—suggesting a very dynamic beta for the climb. For the first move, you have to make a lengthy jump to the jug on the volume. The momentum for this can be generated by small swinging motions, shifting weight from one foot to the other on the lower footholds.<span class="breakdown-extra"> After I jumped out to the jug, I could swing from side to side to create momentum via swing, and then drive my knees up in order to reach for the finish hold with the left hand, allowing me to match the finish hold.</span>
+              </p>
+              <button type="button" class="expand-breakdown-btn" aria-expanded="false">Expand Breakdown ↓</button>
+            </div>
+          </article>
+
+          <!-- BL-02: video_2.mp4 -->
+          <article class="clip-card reveal"
+                   style="--reveal-delay: 110ms;"
+                   data-sport="bouldering"
+                   data-aspect="portrait"
+                   data-code="BL-02"
+                   data-duration="0:31"
+                   data-youtube-id=""
+                   data-local-src="video_2.mp4">
+            <div class="clip-meta-bar">
+              <div class="clip-id-group">
+                <span class="clip-code">BL-02</span>
+                <span class="clip-tag">Roof &amp; Inversion</span>
+              </div>
+              <div class="clip-actions">
+                <span class="clip-duration">0:31</span>
+                <button type="button" class="cinema-btn" data-open-cinema>⤢</button>
+              </div>
+            </div>
+
+            <div class="video-frame aspect-9x16 is-youtube">
+              <iframe width="315" height="576" src="https://www.youtube.com/embed/IO5GsynkWk8" title="PINKV4BATHANGSTART" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+            </div>
+
+            <div class="clip-title-row">
+              <h3 class="clip-title">Roof Cave — Inverted "Bat Hang" Toe-Hook Sequence</h3>
+            </div>
+
+            <!-- TECHNICAL EXPLANATION TEXT BOX (FILL IN LATER) -->
+            <div class="tech-notes-box">
+              <div class="tech-notes-header">
+                <span class="tech-notes-label">Technical Breakdown</span>
+              </div>
               <!-- EDIT BL-02 TECHNICAL EXPLANATION BELOW -->
               <p class="tech-notes-text placeholder-cue">
-                This blue V6 is an interesting problem, because in total the climb only consists of three hand holds, and two moves—suggesting a very dynamic beta for the climb. For the first move, you have to make a lengthy jump to the jug on the volume. The momentum for this can be generated by small swinging motions, shifting weight from one foot to the other on the lower footholds. After I jumped out to the jug, I could swing from side to side to create momentum via swing, and then drive my knees up in order to reach for the finish hold with the left hand, allowing me to match the finish hold.
+                Although this pink V4 in the cave had a more straightforward arm-only "campus" beta, my friend and I thought that the small inverted toe hold above the start had to be there for a reason. As it turned out, it was optimal (and intended) to execute the climb via an upside-down "bat hang" double toe hook maneuver, where I could alternate moving my hands and feet up in order to take the stress off my arms.
               </p>
             </div>
           </article>
@@ -1960,9 +2002,10 @@
                 <span class="tech-notes-label">Technical Breakdown</span>
               </div>
               <!-- EDIT BL-03 TECHNICAL EXPLANATION BELOW -->
-              <p class="tech-notes-text placeholder-cue">
-                This black V5 features a dynamic swing start, followed by a tight balance on a foothold against the wall. Firstly I had to generate momentum to complete the first move, which I did by swinging my legs and driving both knees up and back in order to create explosive momentum. Then, I could aim towards the foothold, and let go in order to precisely land and simultaneously balance on that foothold—holding the sloper on the right to help stay on the wall. The next move of this problem then presents a unique issue, in that there are no good footholds or handholds between where I'm stnading and the next jug. This suggests another dynamic move, so I lean my leg as far to the right as I can—counterbalancing by pushing my left hand against the overhung wall—closing the distance between myself and the jug. At the last moment, I can jump and grab the jug with both hands while aiming my right foot for the volume. Then, after moving my left foot up, I can stand up and quickly secure my balance with a right-foot heel hook, allowing me to match the touch finish.
+              <p class="tech-notes-text placeholder-cue is-collapsed show-ellipsis" data-collapsible>
+                This black V5 features a dynamic swing start, followed by a tight balance on a foothold against the wall. Firstly I had to generate momentum to complete the first move, which I did by swinging my legs and driving both knees up and back in order to create explosive momentum. Then, I could aim towards the foothold, and let go in order to precisely land and simultaneously balance on that foothold<span class="breakdown-extra">—holding the sloper on the right to help stay on the wall. The next move of this problem then presents a unique issue, in that there are no good footholds or handholds between where I'm standing and the next jug. This suggests another dynamic move, so I lean my leg as far to the right as I can—counterbalancing by pushing my left hand against the overhung wall—closing the distance between myself and the jug. At the last moment, I can jump and grab the jug with both hands while aiming my right foot for the volume. Then, after moving my left foot up, I can stand up and quickly secure my balance with a right-foot heel hook, allowing me to match the touch finish.</span>
               </p>
+              <button type="button" class="expand-breakdown-btn" aria-expanded="false">Expand Breakdown ↓</button>
             </div>
           </article>
 
@@ -2185,6 +2228,7 @@
     const dockSki = document.getElementById('dockSki');
     const dockBoulder = document.getElementById('dockBoulder');
     const parallaxDecals = document.querySelectorAll('.parallax-decal');
+    const siteFooter = document.querySelector('footer');
 
     function onScrollEffects() {
       const scrollTop = window.scrollY;
@@ -2194,9 +2238,18 @@
 
       updateScrollBlend();
 
-      // Show floating quick-jump dock after scrolling past hero
+      // Show floating quick-jump dock after scrolling past hero & keep it clear of footer
       if (floatingDock) {
         floatingDock.classList.toggle('visible', scrollTop > 420);
+
+        let dockBottom = 24;
+        if (siteFooter) {
+          const footerOverlap = window.innerHeight - siteFooter.getBoundingClientRect().top;
+          if (footerOverlap > 0) {
+            dockBottom = Math.max(24, footerOverlap + 16);
+          }
+        }
+        floatingDock.style.bottom = `${dockBottom}px`;
       }
 
       // Highlight active discipline in floating dock
@@ -2225,6 +2278,7 @@
     }
 
     window.addEventListener('scroll', onScrollEffects, { passive: true });
+    window.addEventListener('resize', onScrollEffects);
     onScrollEffects();
 
     // IntersectionObserver for staggered scroll reveals
@@ -2507,6 +2561,23 @@
       if (e.key === 'Escape') closeCinema();
       if (e.key === 'ArrowLeft') cinemaPrevBtn?.click();
       if (e.key === 'ArrowRight') cinemaNextBtn?.click();
+    });
+
+    // ============================================================================
+    // 7. EXPAND / COLLAPSE LONG TECHNICAL BREAKDOWNS
+    // ============================================================================
+    document.querySelectorAll('.expand-breakdown-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const box = btn.closest('.tech-notes-box');
+        const notes = box?.querySelector('.tech-notes-text[data-collapsible]');
+        if (!notes) return;
+
+        const isCollapsed = notes.classList.toggle('is-collapsed');
+        btn.setAttribute('aria-expanded', String(!isCollapsed));
+        btn.textContent = isCollapsed ? 'Expand Breakdown ↓' : 'Collapse Breakdown ↑';
+        onScrollEffects();
+      });
     });
   </script>
 </body>
