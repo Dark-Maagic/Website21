@@ -908,28 +908,30 @@
       border-radius: 6px;
       padding: 10px 11px;
     }
+
     .why-spiked-card {
-  background: rgba(232, 228, 223, 0.04);
-  border: 1px solid rgba(214, 140, 104, 0.28);
-  border-left: 3px solid var(--brick-light);
-  border-radius: 6px;
-  padding: 9px 11px;
-}
+      background: rgba(232, 228, 223, 0.04);
+      border: 1px solid rgba(214, 140, 104, 0.28);
+      border-left: 3px solid var(--brick-light);
+      border-radius: 6px;
+      padding: 9px 11px;
+    }
 
-.why-spiked-label {
-  font-family: monospace;
-  font-size: 0.63rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--clay);
-  margin-bottom: 3px;
-}
+    .why-spiked-label {
+      font-family: monospace;
+      font-size: 0.63rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--clay);
+      margin-bottom: 3px;
+    }
 
-.why-spiked-text {
-  color: var(--text);
-  font-size: 0.79rem;
-  line-height: 1.45;
-}
+    .why-spiked-text {
+      color: var(--text);
+      font-size: 0.79rem;
+      line-height: 1.45;
+    }
+
     .dominant-label {
       font-family: monospace;
       font-size: 0.64rem;
@@ -1307,7 +1309,7 @@
           </div>
 
           <div class="compare-banner" id="compareBanner">
-            <strong>Compare Mode Active:</strong> Search another topic or click any preset below to overlay it on the same chart (up to 4 lines). Click a chip to focus its KPIs.
+            <strong>Compare Mode Active:</strong> Search another topic or click any preset below to overlay it on the same chart (up to 4 lines). Click a chip or any line to focus its KPIs.
           </div>
 
           <form id="searchForm">
@@ -1316,6 +1318,7 @@
                 type="text"
                 id="topicInput"
                 class="text-input"
+                maxlength="200"
                 placeholder="e.g. Artificial Intelligence, Inflation..."
                 autocomplete="off"
                 spellcheck="false"
@@ -1541,6 +1544,7 @@
     let chart = null;
     let lastAllDates = [];
     let lastSmoothedMaps = [];
+    let lastHandledChartEvent = null;
 
     // Headline Inspector State
     const headlineCache = new Map(); // key: `${query}__${date}` -> payload
@@ -1625,6 +1629,33 @@
       setTimeout(() => toast.classList.remove("show"), 2600);
     }
 
+    async function copyTextWithFallback(text) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (_) {
+          // Fall through to legacy textarea copy
+        }
+      }
+
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-9999px";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        return ok;
+      } catch (_) {
+        return false;
+      }
+    }
+
     function setLoading(active, statusText = "Fetching timeline...", subText = "Aggregating daily coverage share from Jan 1, 2017 to present...") {
       isFetching = active;
       // Keep Plot clickable in Single Topic mode so users can immediately replace an in-flight load
@@ -1664,6 +1695,13 @@
     function getFocusedSeries() {
       if (!plottedSeries.length) return null;
       return plottedSeries.find(s => s.id === focusedSeriesId) || plottedSeries[0];
+    }
+
+    function focusSeries(seriesId) {
+      if (!seriesId || focusedSeriesId === seriesId) return;
+      focusedSeriesId = seriesId;
+      renderSeriesChips();
+      updateKpis();
     }
 
     function computeRollingAverage(points, windowSize) {
@@ -2007,9 +2045,7 @@
 
         chip.addEventListener("click", (e) => {
           if (e.target.closest(".chip-remove")) return;
-          focusedSeriesId = s.id;
-          renderSeriesChips();
-          updateKpis();
+          focusSeries(s.id);
         });
 
         seriesList.appendChild(chip);
@@ -2078,7 +2114,49 @@
       chartHint.style.visibility = "visible";
     }
 
+    function findClosestSeriesAtClick(xIdx, date, clickPixelY) {
+      if (plottedSeries.length <= 1) return getFocusedSeries();
+      const useLog = chkLogScale.checked;
+      let bestSeries = getFocusedSeries();
+      let minPixelDist = Infinity;
+
+      lastSmoothedMaps.forEach(({ series, map }, idx) => {
+        const val = map.has(date) ? map.get(date) : 0;
+        if (useLog && val <= 0) return;
+        const pixel = chart.convertToPixel({ seriesIndex: idx }, [xIdx, val]);
+        if (!Array.isArray(pixel) || !Number.isFinite(pixel[1])) return;
+        const dist = Math.abs(pixel[1] - clickPixelY);
+        if (dist < minPixelDist) {
+          minPixelDist = dist;
+          bestSeries = series;
+        }
+      });
+
+      return bestSeries;
+    }
+
+    function handleChartComponentClick(params) {
+      if (params.componentType !== "markPoint") return;
+      const item = lastSmoothedMaps[params.seriesIndex];
+      if (!item) return;
+
+      lastHandledChartEvent = params.event?.event || null;
+      const coordIdx = params.data?.coord?.[0];
+      const peakDate =
+        (Number.isInteger(coordIdx) && lastAllDates[coordIdx]) ||
+        getPeakStats(item.smoothed)?.peakPt?.date;
+
+      if (peakDate) {
+        focusSeries(item.series.id);
+        inspectDateForSeries(item.series.id, peakDate);
+      }
+    }
+
     function handleChartPointClick(params) {
+      if (params.event && params.event === lastHandledChartEvent) {
+        lastHandledChartEvent = null;
+        return;
+      }
       if (!chart || !plottedSeries.length || !lastAllDates.length) return;
       const pointInPixel = [params.offsetX, params.offsetY];
       if (!chart.containPixel("grid", pointInPixel)) return;
@@ -2090,8 +2168,9 @@
       if (xIdx < 0 || xIdx >= lastAllDates.length) return;
 
       const clickedDate = lastAllDates[xIdx];
-      const targetSeries = getFocusedSeries();
+      const targetSeries = findClosestSeriesAtClick(xIdx, clickedDate, params.offsetY);
       if (targetSeries && clickedDate) {
+        focusSeries(targetSeries.id);
         inspectDateForSeries(targetSeries.id, clickedDate);
       }
     }
@@ -2099,6 +2178,7 @@
     function renderChart() {
       if (!chart) {
         chart = echarts.init(document.getElementById("trendChart"));
+        chart.on("click", handleChartComponentClick);
         chart.getZr().on("click", handleChartPointClick);
       }
 
@@ -2219,10 +2299,13 @@
                 </div>
               `;
             });
+            const clickHint = plottedSeries.length > 1
+              ? "Click near a line to inspect its headlines for this day"
+              : "Click to inspect headlines for this day";
             return `
               <div style="font-family:monospace;font-size:11px;color:#9e9890;margin-bottom:4px;border-bottom:1px solid rgba(232,228,223,0.12);padding-bottom:4px;">${escapeHtml(date)}</div>
               ${rows.join("")}
-              <div style="font-size:10px;color:#d68c68;margin-top:6px;opacity:0.85;">Click to inspect headlines for this day</div>
+              <div style="font-size:10px;color:#d68c68;margin-top:6px;opacity:0.85;">${clickHint}</div>
             `;
           }
         },
@@ -2444,9 +2527,7 @@
       eventControls.querySelectorAll("[data-switch-series]").forEach(btn => {
         btn.addEventListener("click", () => {
           const sid = btn.getAttribute("data-switch-series");
-          focusedSeriesId = sid;
-          renderSeriesChips();
-          updateKpis();
+          focusSeries(sid);
           inspectDateForSeries(sid, date);
         });
       });
@@ -2514,18 +2595,18 @@
       `).join("");
 
       const sourceLabel = payload?.source ? String(payload.source) : "GDELT ArtList";
-        const summaryText = typeof payload?.summary === "string" ? payload.summary.trim() : "";
-const whySpikedHtml = summaryText
-  ? `
-    <div class="why-spiked-card">
-      <div class="why-spiked-label">Why It Spiked</div>
-      <div class="why-spiked-text">${escapeHtml(summaryText)}</div>
-    </div>
-  `
-  
-  : "";
+      const summaryText = typeof payload?.summary === "string" ? payload.summary.trim() : "";
+      const whySpikedHtml = summaryText
+        ? `
+          <div class="why-spiked-card">
+            <div class="why-spiked-label">Why It Spiked</div>
+            <div class="why-spiked-text">${escapeHtml(summaryText)}</div>
+          </div>
+        `
+        : "";
+
       eventBody.innerHTML = `
-       ${whySpikedHtml}
+        ${whySpikedHtml}
         <div class="dominant-story-card">
           <div class="dominant-label">
             <span>Dominant Story</span>
@@ -2615,7 +2696,7 @@ const whySpikedHtml = summaryText
             if (myReqId !== headlineRequestId) return;
             eventBody.innerHTML = `
               <div style="color:var(--clay);font-family:monospace;font-size:0.74rem;">
-                Rate limited by GDELT — retrying in ${sec}s...
+                Rate limited — retrying in ${sec}s...
               </div>
               <div class="event-loading-bar"><div class="progress-bar-indeterminate"></div></div>
             `;
@@ -2805,10 +2886,10 @@ const whySpikedHtml = summaryText
       showToast("Saved chart image (.PNG)!");
     });
 
-    document.getElementById("btnCopyLink").addEventListener("click", () => {
+    document.getElementById("btnCopyLink").addEventListener("click", async () => {
       syncUrlWithState();
-      navigator.clipboard.writeText(window.location.href)
-        .then(() => showToast("Shareable link copied!"));
+      const copied = await copyTextWithFallback(window.location.href);
+      showToast(copied ? "Shareable link copied!" : "Copy failed — copy the URL from your address bar.");
     });
 
     // Initial Boot

@@ -1,18 +1,77 @@
 // functions/api/headlines.js
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+
+const NAMED_ENTITIES = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+  ndash: "\u2013",
+  mdash: "\u2014",
+  lsquo: "\u2018",
+  rsquo: "\u2019",
+  ldquo: "\u201C",
+  rdquo: "\u201D",
+  hellip: "\u2026",
 };
 
-function jsonResponse(body, status = 200, extraHeaders = {}) {
+function getAllowedOrigin(request, env) {
+  const origin = request.headers.get("Origin");
+  if (!origin) return null;
+
+  const reqOrigin = new URL(request.url).origin;
+  if (origin === reqOrigin) return origin;
+
+  // Allow local development servers
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
+    return origin;
+  }
+
+  // Optional comma-separated allowlist in Cloudflare Pages/Workers env vars
+  // e.g. ALLOWED_ORIGINS="https://gabrielforman.com,https://www.gabrielforman.com"
+  const configured = String(env?.ALLOWED_ORIGINS || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (configured.includes(origin)) return origin;
+
+  return false;
+}
+
+function buildCorsHeaders(allowedOrigin) {
+  const headers = {
+    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    Vary: "Origin",
+  };
+  if (allowedOrigin) {
+    headers["Access-Control-Allow-Origin"] = allowedOrigin;
+  }
+  return headers;
+}
+
+function jsonResponse(body, status = 200, extraHeaders = {}, corsHeaders = {}) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      ...CORS_HEADERS,
+      ...corsHeaders,
       ...extraHeaders,
     },
+  });
+}
+
+function withCorsHeaders(response, corsHeaders) {
+  const headers = new Headers(response.headers);
+  for (const [k, v] of Object.entries(corsHeaders)) {
+    headers.set(k, v);
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
   });
 }
 
@@ -24,13 +83,27 @@ function isValidIsoDate(dateStr) {
 }
 
 function decodeXml(str) {
-  return str
-    .replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/, "$1")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&#x27;|&apos;/gi, "'");
+  const unwrapped = String(str || "").replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/, "$1");
+  // Single-pass decoding for named, decimal (&#8217;), and hex (&#x2019;) entities
+  return unwrapped.replace(
+    /&(#x[0-9a-f]+|#\d+|[a-z]+);/gi,
+    (match, entity) => {
+      if (entity[0] === "#") {
+        const isHex = entity[1] === "x" || entity[1] === "X";
+        const codePoint = parseInt(entity.slice(isHex ? 2 : 1), isHex ? 16 : 10);
+        if (Number.isInteger(codePoint) && codePoint >= 0 && codePoint <= 0x10ffff) {
+          try {
+            return String.fromCodePoint(codePoint);
+          } catch {
+            return match;
+          }
+        }
+        return match;
+      }
+      const mapped = NAMED_ENTITIES[entity.toLowerCase()];
+      return mapped !== undefined ? mapped : match;
+    }
+  );
 }
 
 function dedupeTitles(articles, limit = 15) {
@@ -165,12 +238,19 @@ async function summarizeSpike(env, gdeltQuery, dateStr, articles) {
 }
 
 export async function handleHeadlinesRequest(request, env, waitUntil) {
+  const allowedOrigin = getAllowedOrigin(request, env);
+  if (allowedOrigin === false) {
+    return jsonResponse({ error: "Origin not allowed." }, 403, { Vary: "Origin" });
+  }
+
+  const corsHeaders = buildCorsHeaders(allowedOrigin);
+
   if (request.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: CORS_HEADERS });
+    return new Response(null, { status: 204, headers: corsHeaders });
   }
 
   if (request.method !== "GET") {
-    return jsonResponse({ error: "Method not allowed" }, 405);
+    return jsonResponse({ error: "Method not allowed" }, 405, {}, corsHeaders);
   }
 
   const url = new URL(request.url);
@@ -178,13 +258,23 @@ export async function handleHeadlinesRequest(request, env, waitUntil) {
   const dateStr = (url.searchParams.get("date") || "").trim();
 
   if (!rawQuery) {
-    return jsonResponse({ error: "Missing query parameter ?q=" }, 400);
+    return jsonResponse({ error: "Missing query parameter ?q=" }, 400, {}, corsHeaders);
   }
   if (rawQuery.length > 200) {
-    return jsonResponse({ error: "Query is too long (max 200 characters)." }, 400);
+    return jsonResponse(
+      { error: "Query is too long (max 200 characters)." },
+      400,
+      {},
+      corsHeaders
+    );
   }
   if (!isValidIsoDate(dateStr)) {
-    return jsonResponse({ error: "Invalid ?date= parameter (expected YYYY-MM-DD)." }, 400);
+    return jsonResponse(
+      { error: "Invalid ?date= parameter (expected YYYY-MM-DD)." },
+      400,
+      {},
+      corsHeaders
+    );
   }
 
   const hasOperators = /["()]|\bOR\b|\bAND\b|:/.test(rawQuery);
@@ -198,9 +288,26 @@ export async function handleHeadlinesRequest(request, env, waitUntil) {
   const cacheKey = new Request(cacheUrl.toString(), { method: "GET" });
   const cache = caches.default;
 
+  // Serve edge-cached responses without consuming rate-limit or Workers AI quota
   const cached = await cache.match(cacheKey);
   if (cached) {
-    return cached;
+    return withCorsHeaders(cached, corsHeaders);
+  }
+
+  // Optional Cloudflare Workers Rate Limiting binding to protect Workers AI quota.
+  // Pair with a Cloudflare Dashboard WAF Rate Limiting rule on /api/headlines, or bind
+  // HEADLINES_LIMITER in wrangler.toml (e.g. 15 uncached requests per 60 seconds per IP).
+  if (env?.HEADLINES_LIMITER?.limit) {
+    const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+    const { success } = await env.HEADLINES_LIMITER.limit({ key: `headlines:${clientIp}` });
+    if (!success) {
+      return jsonResponse(
+        { error: "Too many uncached headline requests. Please wait a moment." },
+        429,
+        { "Retry-After": "15" },
+        corsHeaders
+      );
+    }
   }
 
   const yyyymmdd = dateStr.replaceAll("-", "");
@@ -219,13 +326,24 @@ export async function handleHeadlinesRequest(request, env, waitUntil) {
       return jsonResponse(
         { error: "GDELT rate limit reached. Please retry in 5 seconds." },
         429,
-        { "Retry-After": "5" }
+        { "Retry-After": "5" },
+        corsHeaders
       );
     }
   }
 
   // 3) Summarize with Workers AI ("Why It Spiked")
-  const summary = await summarizeSpike(env, gdeltQuery, dateStr, articles);
+  // Skip AI invocation for obvious cross-site hotlinks (still returns headlines)
+  const fetchSite = request.headers.get("Sec-Fetch-Site");
+  const allowAi =
+    !fetchSite ||
+    fetchSite === "same-origin" ||
+    fetchSite === "same-site" ||
+    Boolean(allowedOrigin);
+
+  const summary = allowAi
+    ? await summarizeSpike(env, gdeltQuery, dateStr, articles)
+    : null;
 
   // Cache 24h when complete; shorter TTL if AI wasn't bound or returned null transiently
   let maxAge = 86400;
@@ -233,7 +351,7 @@ export async function handleHeadlinesRequest(request, env, waitUntil) {
     maxAge = env?.AI ? 600 : 3600;
   }
 
-  const response = jsonResponse(
+  const cacheableResponse = jsonResponse(
     {
       query: gdeltQuery,
       date: dateStr,
@@ -246,10 +364,10 @@ export async function handleHeadlinesRequest(request, env, waitUntil) {
   );
 
   if (typeof waitUntil === "function") {
-    waitUntil(cache.put(cacheKey, response.clone()));
+    waitUntil(cache.put(cacheKey, cacheableResponse.clone()));
   }
 
-  return response;
+  return withCorsHeaders(cacheableResponse, corsHeaders);
 }
 
 // 1) Cloudflare Pages Functions export (functions/api/headlines.js)
