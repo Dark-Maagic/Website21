@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'self'; form-action 'self';" />
   <title>Gabriel Forman — Mewgenics Closed-Loop Architect</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,33 +46,31 @@
       font-family: var(--font-sans);
     }
 
-    body {
-      background-color: var(--bg);
-      color: var(--text);
+    /* Custom Cursor (GPU-composited transform, disabled on touch/reduced-motion) */
+    .custom-cursor,
+    .custom-cursor-follower {
+      position: fixed;
+      top: 0;
+      left: 0;
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0;
+      will-change: transform;
+      transform: translate3d(-100px, -100px, 0) translate(-50%, -50%);
     }
 
-    /* Custom Cursor (continuous with index.html) */
     .custom-cursor {
-      position: fixed;
       width: 11px;
       height: 11px;
       background: var(--brick);
-      border-radius: 50%;
-      pointer-events: none;
-      transform: translate(-50%, -50%);
       z-index: 9999;
       mix-blend-mode: difference;
     }
 
     .custom-cursor-follower {
-      position: fixed;
       width: 38px;
       height: 38px;
       border: 1px solid rgba(224, 122, 82, 0.45);
-      border-radius: 50%;
-      pointer-events: none;
-      transform: translate(-50%, -50%);
-      transition: transform 0.14s ease-out;
       z-index: 9998;
     }
 
@@ -467,9 +466,14 @@
       transition: all 0.2s ease;
     }
 
-    .chip-btn:hover {
+    .chip-btn:hover:not(:disabled) {
       border-color: var(--clay);
       color: var(--text);
+    }
+
+    .chip-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
 
     .chip-btn.active {
@@ -510,6 +514,7 @@
     #atticCanvas {
       width: 100%;
       max-width: 720px;
+      aspect-ratio: 700 / 390;
       height: auto;
       display: block;
       cursor: pointer;
@@ -690,6 +695,13 @@
       margin-bottom: 10px;
     }
 
+    .cat-mini-skills {
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--clay);
+    }
+
     .stat-bar-row {
       display: grid;
       grid-template-columns: 32px 1fr 18px;
@@ -867,6 +879,16 @@
       text-decoration: underline;
     }
 
+    @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+      .custom-cursor,
+      .custom-cursor-follower {
+        display: none !important;
+      }
+      html {
+        scroll-behavior: auto;
+      }
+    }
+
     @media (max-width: 960px) {
       .container {
         padding: 0 22px;
@@ -912,68 +934,55 @@
 <body>
 
   <!-- Custom Magnetic Cursor -->
-  <div class="custom-cursor" id="cursor"></div>
-  <div class="custom-cursor-follower" id="cursor-follower"></div>
+  <div class="custom-cursor" id="cursor" aria-hidden="true"></div>
+  <div class="custom-cursor-follower" id="cursor-follower" aria-hidden="true"></div>
 
   <!-- Header — Matches converter.html Layout with Custom Closed-Loop Mewgenics Schematic -->
   <header>
     <a href="index.html" class="brand">Gabriel Forman</a>
 
     <!-- Custom Mewgenics Closed-Loop Schematic: Pedigree DAG ⇄ Simulated Annealing Aperture ⇄ Sloped Attic 2D Packer -->
-    <div class="geo-accent header-graphic" style="opacity: 0.68; display: flex; align-items: center; transform: translateX(-18px); filter: drop-shadow(0 0 12px rgba(194, 94, 56, 0.22));">
+    <div class="geo-accent header-graphic" aria-hidden="true" style="opacity: 0.68; display: flex; align-items: center; transform: translateX(-18px); filter: drop-shadow(0 0 12px rgba(194, 94, 56, 0.22));">
       <svg width="390" height="62" viewBox="0 0 408 86" fill="none" xmlns="http://www.w3.org/2000/svg" style="max-width: 44vw; height: auto;">
         <!-- Stage 1 (Left Endpoint): Pedigree Ancestor DAG & Kinship Tree (Wright's COI) -->
         <g stroke="rgba(224, 122, 82, 0.45)" stroke-width="1">
-          <!-- Gen 0 -> Gen 1 pairing branches -->
           <line x1="14" y1="20" x2="36" y2="30" />
           <line x1="14" y1="36" x2="36" y2="30" />
           <line x1="14" y1="50" x2="36" y2="56" />
           <line x1="14" y1="66" x2="36" y2="56" />
-          <!-- Cross-kinship check (dashed COI path) -->
           <line x1="14" y1="36" x2="36" y2="56" stroke="rgba(214, 140, 104, 0.35)" stroke-dasharray="2 2.5" />
-          <!-- Gen 1 -> Selected Outcross Pair -->
           <line x1="36" y1="30" x2="58" y2="43" stroke="var(--brick-light)" stroke-width="1.2" />
           <line x1="36" y1="56" x2="58" y2="43" stroke="var(--brick-light)" stroke-width="1.2" />
         </g>
-        <!-- Pedigree Nodes -->
         <circle cx="14" cy="20" r="2.2" fill="var(--clay)" />
         <circle cx="14" cy="36" r="2.2" fill="var(--brick)" />
         <circle cx="14" cy="50" r="2.2" fill="var(--clay)" />
         <circle cx="14" cy="66" r="2.2" fill="var(--brick)" />
         <circle cx="36" cy="30" r="2.6" fill="var(--brick-light)" />
         <circle cx="36" cy="56" r="2.6" fill="var(--brick-light)" />
-        <!-- Selected Offspring Node -->
         <polygon points="58,37 64,43 58,49 52,43" stroke="var(--brick-light)" stroke-width="1.1" fill="rgba(194, 94, 56, 0.2)" />
         <circle cx="58" cy="43" r="1.9" fill="var(--text)" />
 
         <!-- Middle Section: Projection Rays, Annealing Cooling Wave & Closed-Loop Feedback Arc -->
         <g stroke="rgba(224, 122, 82, 0.28)" stroke-width="1">
-          <!-- Left Span (Pedigree -> Solver Core) -->
           <line x1="64" y1="43" x2="128" y2="31" stroke-dasharray="2 3" />
           <line x1="64" y1="43" x2="192" y2="43" />
           <line x1="128" y1="31" x2="192" y2="43" stroke-dasharray="2 3" />
-          <!-- Left Relay Datum Gate -->
           <line x1="128" y1="22" x2="128" y2="62" stroke="rgba(214, 140, 104, 0.2)" stroke-width="0.8" />
-
-          <!-- Right Span (Solver Core -> Sloped Attic Grid) -->
           <line x1="212" y1="43" x2="276" y2="31" />
           <line x1="276" y1="31" x2="346" y2="34" />
           <line x1="212" y1="43" x2="334" y2="56" stroke-dasharray="2 3" />
           <line x1="212" y1="43" x2="276" y2="55" />
           <line x1="276" y1="55" x2="334" y2="68" />
-          <!-- Right Relay Datum Gate -->
           <line x1="276" y1="22" x2="276" y2="62" stroke="rgba(214, 140, 104, 0.2)" stroke-width="0.8" />
         </g>
 
-        <!-- Damped Simulated Annealing Cooling Curve (High-T Exploration -> Low-T Convergence) -->
         <path d="M 76 43 Q 90 19, 104 43 T 132 43 Q 145 29, 158 43 T 182 43" stroke="rgba(224, 122, 82, 0.44)" stroke-width="1.1" fill="none" />
         <path d="M 220 43 Q 232 31, 244 43 T 268 43 Q 280 37, 292 43 T 316 43" stroke="rgba(214, 140, 104, 0.4)" stroke-width="1" fill="none" />
 
-        <!-- Closed-Loop Feedback Return Arc (Attic Stimulation -> Breeding Odds) -->
         <path d="M 332 72 C 254 83, 148 83, 62 51" stroke="rgba(224, 122, 82, 0.36)" stroke-width="1" stroke-dasharray="3 3" fill="none" />
         <polyline points="67,56 61,51 68,49" stroke="rgba(224, 122, 82, 0.55)" stroke-width="1" fill="none" />
 
-        <!-- Intermediate Relay Nodes -->
         <circle cx="128" cy="31" r="2" fill="var(--clay)" />
         <circle cx="128" cy="43" r="2.5" fill="var(--brick-light)" />
         <circle cx="128" cy="54" r="1.8" fill="var(--clay)" opacity="0.65" />
@@ -988,9 +997,7 @@
         <circle cx="202" cy="43" r="2.8" fill="var(--text)" />
 
         <!-- Stage 3 (Right Endpoint): Sloped-Roof Attic 2D Polyomino Grid -->
-        <!-- Attic Triangle Shell -->
         <polygon points="332,68 366,14 400,68" stroke="rgba(224, 122, 82, 0.65)" stroke-width="1.2" fill="rgba(18, 17, 16, 0.58)" />
-        <!-- Floor Anchor Rail + Anchor Bolts -->
         <line x1="332" y1="68" x2="400" y2="68" stroke="var(--clay)" stroke-width="2" />
         <circle cx="342" cy="68" r="1.4" fill="var(--text)" />
         <circle cx="354" cy="68" r="1.4" fill="var(--text)" />
@@ -998,17 +1005,13 @@
         <circle cx="378" cy="68" r="1.4" fill="var(--text)" />
         <circle cx="390" cy="68" r="1.4" fill="var(--text)" />
 
-        <!-- Stacked 2D Polyomino Furniture Blocks Inside Attic -->
         <rect x="342" y="55" width="18" height="11" rx="1.5" stroke="var(--brick-light)" stroke-width="1" fill="rgba(194, 94, 56, 0.3)" />
         <rect x="362" y="48" width="12" height="18" rx="1.5" stroke="var(--clay)" stroke-width="1" fill="rgba(214, 140, 104, 0.24)" />
         <rect x="376" y="55" width="14" height="11" rx="1.5" stroke="var(--brick-light)" stroke-width="1" fill="rgba(194, 94, 56, 0.28)" />
-        <!-- Topper stacked on shelf -->
         <rect x="358" y="34" width="16" height="12" rx="1.5" stroke="var(--brick-light)" stroke-width="1.1" fill="rgba(224, 122, 82, 0.34)" />
-        <!-- Support Bolt Highlights on Shelves -->
         <circle cx="351" cy="55" r="1.5" fill="var(--text)" />
         <circle cx="368" cy="48" r="1.5" fill="var(--text)" />
         <circle cx="383" cy="55" r="1.5" fill="var(--text)" />
-        <!-- Peak Node -->
         <circle cx="366" cy="14" r="2.2" fill="var(--brick-light)" />
       </svg>
     </div>
@@ -1023,8 +1026,7 @@
   <main>
     <!-- HERO DOSSIER -->
     <section class="dossier-hero">
-      <!-- Abstract Sloped Attic Roof Truss & Drafting Rays -->
-      <svg class="bg-decal" viewBox="0 0 1440 700" preserveAspectRatio="none">
+      <svg class="bg-decal" aria-hidden="true" viewBox="0 0 1440 700" preserveAspectRatio="none">
         <defs>
           <linearGradient id="trussFade" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stop-color="#e07a52" stop-opacity="0.05"/>
@@ -1032,11 +1034,9 @@
             <stop offset="100%" stop-color="#c25e38" stop-opacity="0.08"/>
           </linearGradient>
         </defs>
-        <!-- Oversized architectural roof pitch lines -->
         <polyline fill="none" stroke="url(#trussFade)" stroke-width="1.3" points="-40,560 720,75 1480,560" />
         <polyline fill="none" stroke="rgba(214,140,104,0.22)" stroke-width="1" stroke-dasharray="6 8" points="40,610 720,145 1400,610" />
         <line x1="720" y1="75" x2="720" y2="640" stroke="rgba(224,122,82,0.14)" stroke-width="1" stroke-dasharray="3 7" />
-        <!-- Abstract horizontal tie-beams & anchor nodes -->
         <line x1="260" y1="365" x2="1180" y2="365" stroke="rgba(214,140,104,0.13)" stroke-width="0.9" />
         <line x1="420" y1="265" x2="1020" y2="265" stroke="rgba(214,140,104,0.11)" stroke-width="0.9" />
         <circle cx="720" cy="75" r="3.5" fill="#e07a52" opacity="0.65" />
@@ -1046,8 +1046,7 @@
         <circle cx="1180" cy="365" r="2.5" fill="#c25e38" opacity="0.45" />
       </svg>
 
-      <!-- Abstract Pedigree-DAG Corner Emblem (Upper Right) -->
-      <div class="geo-accent" style="position: absolute; top: 112px; right: 54px; opacity: 0.36;">
+      <div class="geo-accent" aria-hidden="true" style="position: absolute; top: 112px; right: 54px; opacity: 0.36;">
         <svg width="78" height="72" viewBox="0 0 78 72" fill="none">
           <line x1="12" y1="14" x2="38" y2="34" stroke="var(--clay)" stroke-width="0.9" />
           <line x1="66" y1="14" x2="38" y2="34" stroke="var(--clay)" stroke-width="0.9" />
@@ -1070,10 +1069,10 @@
               Coupling <em>Genetics</em> &amp; <em>2D Spatial Packing</em> in Mewgenics.
             </h1>
             <p class="hero-summary">
-              <em>Mewgenics</em>  is a tactical roguelike where you breed generations of cats inside a customizable house. Beneath its quirky surface sit two hard computer science problems—<strong>pedigree optimization</strong> and <strong>gravity-constrained 2D bin packing</strong>—that directly depend on one another. This mod solves both in a single closed loop, with zero cheats or RNG tampering.
+              <em>Mewgenics</em> is a tactical roguelike where you breed generations of cats inside a customizable house. Beneath its quirky surface sit two hard computer science problems—<strong>pedigree optimization</strong> and <strong>gravity-constrained 2D bin packing</strong>—that directly depend on one another. This mod solves both in a single closed loop, with zero cheats or RNG tampering.
             </p>
             <div class="hero-actions">
-              <a href="https://github.com/Dark-Maagic/Mewgenics-Autopilot" target="_blank" rel="noopener" class="btn btn-primary">View Source on GitHub ↗</a>
+              <a href="https://github.com/Dark-Maagic/Mewgenics-Autopilot" target="_blank" rel="noopener noreferrer" class="btn btn-primary">View Source on GitHub ↗</a>
               <a href="#spatial-lab" class="btn btn-ghost">Try 2D Furniture Solver ↓</a>
               <a href="#genetics-lab" class="btn btn-ghost">Test COI Simulator ↓</a>
             </div>
@@ -1086,7 +1085,7 @@
             </div>
             <div class="spec-row">
               <span class="spec-key">Source Code</span>
-              <span class="spec-val"><a href="https://github.com/Dark-Maagic/Mewgenics-Autopilot" target="_blank" rel="noopener">Dark-Maagic/Mewgenics-Autopilot ↗</a></span>
+              <span class="spec-val"><a href="https://github.com/Dark-Maagic/Mewgenics-Autopilot" target="_blank" rel="noopener noreferrer">Dark-Maagic/Mewgenics-Autopilot ↗</a></span>
             </div>
             <div class="spec-row">
               <span class="spec-key">Core Constraint</span>
@@ -1115,8 +1114,7 @@
           </aside>
         </div>
 
-        <!-- Subtle Datum Line (Matching index.html) -->
-        <div class="hero-datum-line">
+        <div class="hero-datum-line" aria-hidden="true">
           <div class="datum-bar"></div>
           <svg width="24" height="8" viewBox="0 0 24 8" fill="none" style="opacity: 0.7;">
             <circle cx="4" cy="4" r="2" fill="var(--clay)"/>
@@ -1129,12 +1127,10 @@
 
     <!-- 01 / THE CLOSED-LOOP IDEA -->
     <section id="problem">
-      <!-- Abstract Closed-Loop Feedback Orbits -->
-      <svg class="bg-decal" viewBox="0 0 1440 520" preserveAspectRatio="none">
+      <svg class="bg-decal" aria-hidden="true" viewBox="0 0 1440 520" preserveAspectRatio="none">
         <ellipse cx="720" cy="285" rx="640" ry="150" fill="none" stroke="rgba(224,122,82,0.2)" stroke-width="1.2" transform="rotate(-4 720 285)" />
         <ellipse cx="720" cy="285" rx="540" ry="118" fill="none" stroke="rgba(214,140,104,0.15)" stroke-width="1" stroke-dasharray="5 9" transform="rotate(3 720 285)" />
         <ellipse cx="720" cy="285" rx="410" ry="82" fill="none" stroke="rgba(194,94,56,0.12)" stroke-width="0.9" />
-        <!-- Orbital phase nodes -->
         <circle cx="184" cy="252" r="3" fill="#e07a52" opacity="0.55" />
         <circle cx="1256" cy="316" r="3" fill="#e07a52" opacity="0.55" />
         <circle cx="720" cy="135" r="2.5" fill="#d68c68" opacity="0.45" />
@@ -1145,7 +1141,7 @@
         <span class="section-label">01 / Why This Problem Is Interesting</span>
         <h2 class="section-heading">Why you can't solve the cats without solving the house.</h2>
         <p class="lead">
-          For many <em>Mewgenics</em> players, furniture placement and breeding progression are separate checklists. This, however, can often lead to counterproductive solutions, where a furniture setup and a breeding setup that would in isolation be optimal actually end up working against each other. The <em>Mewgenics</em> Autopilot algorithm works to solve this issue, optimizing users's game files by ensuring the synergy of the two separate elements. 
+          For many <em>Mewgenics</em> players, furniture placement and breeding progression are separate checklists. This, however, can often lead to counterproductive solutions, where a furniture setup and a breeding setup that would in isolation be optimal actually end up working against each other. The <em>Mewgenics</em> Autopilot algorithm works to solve this issue, optimizing users' game files by ensuring the synergy of the two separate elements.
         </p>
 
         <div class="loop-grid">
@@ -1183,9 +1179,7 @@
 
     <!-- 02 / INTERACTIVE DEMO 1: 2D SLOPED ATTIC SOLVER -->
     <section id="spatial-lab">
-      <!-- Abstract Deconstructed Polyomino Wireframes & Registration Ticks -->
-      <svg class="bg-decal" viewBox="0 0 1440 650" preserveAspectRatio="none">
-        <!-- Floating L-polyomino blueprint (upper right margin) -->
+      <svg class="bg-decal" aria-hidden="true" viewBox="0 0 1440 650" preserveAspectRatio="none">
         <g stroke="rgba(224,122,82,0.22)" stroke-width="1" fill="none">
           <path d="M1140,60 H1210 V130 H1280 V200 H1140 Z" />
           <line x1="1140" y1="130" x2="1210" y2="130" stroke-dasharray="3 4" />
@@ -1193,13 +1187,11 @@
           <circle cx="1175" cy="60" r="2.5" fill="#d68c68" />
           <circle cx="1245" cy="130" r="2.5" fill="#d68c68" />
         </g>
-        <!-- Floating T-polyomino blueprint (lower left margin) -->
         <g stroke="rgba(214,140,104,0.18)" stroke-width="1" fill="none">
           <path d="M55,460 H235 V520 H175 V580 H115 V520 H55 Z" />
           <line x1="115" y1="460" x2="115" y2="520" stroke-dasharray="3 4" />
           <line x1="175" y1="460" x2="175" y2="520" stroke-dasharray="3 4" />
         </g>
-        <!-- Diagonal alignment projection hairlines -->
         <line x1="0" y1="150" x2="1440" y2="510" stroke="rgba(194,94,56,0.12)" stroke-width="0.9" stroke-dasharray="4 10" />
         <line x1="1140" y1="200" x2="1010" y2="330" stroke="rgba(224,122,82,0.14)" stroke-width="0.8" stroke-dasharray="2 5" />
       </svg>
@@ -1226,7 +1218,7 @@
 
           <div class="attic-layout">
             <div class="attic-canvas-wrap">
-              <canvas id="atticCanvas" width="700" height="390"></canvas>
+              <canvas id="atticCanvas" width="700" height="390" role="img" aria-label="Interactive 2D sloped-attic furniture packing grid showing stacked polyominoes, floor anchor bolts, and shelf dependencies"></canvas>
               <div class="legend-bar">
                 <span class="legend-item"><span class="legend-swatch" style="background:#c25e38;"></span>Solid Footprint (■)</span>
                 <span class="legend-item"><span class="legend-swatch" style="background:#f5efe6; border-radius:50%;"></span>Support Bolt (●)</span>
@@ -1280,12 +1272,9 @@
 
     <!-- 03 / INTERACTIVE DEMO 2: GENETICS, COI & MONTE CARLO LAB -->
     <section id="genetics-lab">
-      <!-- Abstract Genetic Crossover Strands & Base-Pair Rungs -->
-      <svg class="bg-decal" viewBox="0 0 1440 600" preserveAspectRatio="none">
-        <!-- Twin counter-phase strands -->
+      <svg class="bg-decal" aria-hidden="true" viewBox="0 0 1440 600" preserveAspectRatio="none">
         <path fill="none" stroke="rgba(224,122,82,0.24)" stroke-width="1.3" d="M0,130 C240,130 360,470 600,470 C840,470 960,130 1200,130 C1320,130 1380,220 1440,290" />
         <path fill="none" stroke="rgba(214,140,104,0.2)" stroke-width="1.2" stroke-dasharray="5 5" d="M0,470 C240,470 360,130 600,130 C840,130 960,470 1200,470 C1320,470 1380,380 1440,310" />
-        <!-- Sparse vertical kinship rungs & crossover nodes -->
         <g stroke="rgba(194,94,56,0.15)" stroke-width="0.9">
           <line x1="120" y1="150" x2="120" y2="450" />
           <line x1="210" y1="205" x2="210" y2="395" />
@@ -1344,7 +1333,7 @@
                   <span style="color:var(--clay);">ROOM 1 STIMULATION</span>
                   <span id="stimReadout" style="color:#fff;">Raw: 65 • Effective: 65</span>
                 </div>
-                <input type="range" id="stimSlider" min="0" max="220" value="65" />
+                <input type="range" id="stimSlider" min="0" max="220" value="65" aria-label="Room 1 Stimulation" />
                 <div style="display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:0.68rem; color:var(--text-muted); margin-top:6px;">
                   <span>0 (50/50)</span>
                   <span>32 (100% 1st Spell)</span>
@@ -1380,7 +1369,7 @@
                 </div>
               </div>
 
-              <canvas id="curveCanvas" width="560" height="175"></canvas>
+              <canvas id="curveCanvas" width="560" height="175" role="img" aria-label="Chart of stat inheritance probability versus room Stimulation, highlighting COI attenuation and skill breakpoints"></canvas>
 
               <div class="sim-output" id="simOutput">
                 Click <strong>"Simulate 100 Kittens"</strong> to run a Monte Carlo trial using the exact stat-inheritance PMF and Patch 1.1 inbreeding defect rate.
@@ -1393,28 +1382,23 @@
 
     <!-- 04 / SYSTEMS & ALGORITHMIC ARCHITECTURE -->
     <section id="architecture">
-      <!-- Abstract Simulated Annealing Energy-Landscape Topographic Isobars -->
-      <svg class="bg-decal" viewBox="0 0 1440 540" preserveAspectRatio="none">
-        <!-- Global minimum contour rings (right) -->
+      <svg class="bg-decal" aria-hidden="true" viewBox="0 0 1440 540" preserveAspectRatio="none">
         <g fill="none" stroke="rgba(224,122,82,0.18)" stroke-width="1">
           <ellipse cx="1180" cy="290" rx="290" ry="175" transform="rotate(-10 1180 290)" />
           <ellipse cx="1180" cy="290" rx="215" ry="125" stroke-dasharray="6 6" transform="rotate(-10 1180 290)" />
           <ellipse cx="1180" cy="290" rx="135" ry="76" transform="rotate(-10 1180 290)" />
           <ellipse cx="1180" cy="290" rx="58" ry="32" stroke="rgba(224,122,82,0.34)" transform="rotate(-10 1180 290)" />
         </g>
-        <!-- Local minimum contour rings (left) -->
         <g fill="none" stroke="rgba(214,140,104,0.14)" stroke-width="0.9">
           <ellipse cx="220" cy="180" rx="220" ry="120" transform="rotate(12 220 180)" />
           <ellipse cx="220" cy="180" rx="135" ry="70" stroke-dasharray="4 6" transform="rotate(12 220 180)" />
         </g>
-        <!-- Annealing jump trajectory escaping local minimum -> global optimum -->
         <path fill="none" stroke="rgba(224,122,82,0.3)" stroke-width="1.1" stroke-dasharray="3 4" d="M220,180 Q680,420 1180,290" />
         <circle cx="220" cy="180" r="3" fill="#d68c68" opacity="0.55" />
         <circle cx="1180" cy="290" r="4" fill="#e07a52" opacity="0.7" />
       </svg>
 
-      <!-- Abstract Stacked-Polyomino Corner Stamp (Bottom Right) -->
-      <div class="geo-accent" style="position: absolute; bottom: 38px; right: 48px; opacity: 0.28;">
+      <div class="geo-accent" aria-hidden="true" style="position: absolute; bottom: 38px; right: 48px; opacity: 0.28;">
         <svg width="64" height="52" viewBox="0 0 64 52" fill="none">
           <rect x="6" y="32" width="24" height="14" stroke="var(--clay)" stroke-width="0.9" />
           <rect x="34" y="32" width="24" height="14" stroke="var(--clay)" stroke-width="0.9" />
@@ -1428,7 +1412,7 @@
         <span class="section-label">04 / Under The Hood</span>
         <h2 class="section-heading">Four engineering solutions that made it work.</h2>
         <p class="lead">
-          Building a companion optimizer for a live C++ game engine meant treating the game as an untrusted black box—parsing its binary formats safely, modeling its exact math, and coordinating with existing in-game mods. Full source and installation instructions live in the <a href="https://github.com/Dark-Maagic/Mewgenics-Autopilot" target="_blank" rel="noopener" style="color: var(--brick-light); text-decoration: none; border-bottom: 1px solid rgba(224,122,82,0.45);">GitHub repository ↗</a>.
+          Building a companion optimizer for a live C++ game engine meant treating the game as an untrusted black box—parsing its binary formats safely, modeling its exact math, and coordinating with existing in-game mods. Full source and installation instructions live in the <a href="https://github.com/Dark-Maagic/Mewgenics-Autopilot" target="_blank" rel="noopener noreferrer" style="color: var(--brick-light); text-decoration: none; border-bottom: 1px solid rgba(224,122,82,0.45);">GitHub repository ↗</a>.
         </p>
 
         <div class="pillars-grid">
@@ -1482,7 +1466,7 @@
     <p>
       <a href="index.html">← Return to Gabriel Forman</a>
       &nbsp;•&nbsp;
-      <a href="https://github.com/Dark-Maagic/Mewgenics-Autopilot" target="_blank" rel="noopener">GitHub Repository ↗</a>
+      <a href="https://github.com/Dark-Maagic/Mewgenics-Autopilot" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a>
       &nbsp;•&nbsp;
       Powered by Cloudflare Workers &amp; Pages
     </p>
@@ -1490,26 +1474,97 @@
 
   <script>
     // =========================================================================
-    // 1. CUSTOM MAGNETIC CURSOR
+    // 0. SHARED MATH & CANVAS HELPERS
     // =========================================================================
-    const cursor = document.getElementById('cursor');
-    const follower = document.getElementById('cursor-follower');
-    let mouseX = window.innerWidth / 2, mouseY = window.innerHeight / 2;
-    let followerX = mouseX, followerY = mouseY;
+    const MAX_ALLOWED_COI = 0.125;
 
-    window.addEventListener('mousemove', (e) => {
-      mouseX = e.clientX;
-      mouseY = e.clientY;
-      cursor.style.left = `${mouseX}px`;
-      cursor.style.top = `${mouseY}px`;
-    });
+    function pHighFromStim(stim) {
+      const s = Math.max(0, stim);
+      return (1 + 0.01 * s) / (2 + 0.01 * s);
+    }
 
-    (function animateCursor() {
-      followerX += (mouseX - followerX) * 0.15;
-      followerY += (mouseY - followerY) * 0.15;
-      follower.style.left = `${followerX}px`;
-      follower.style.top = `${followerY}px`;
-      requestAnimationFrame(animateCursor);
+    function fisherYatesShuffle(arr) {
+      const out = [...arr];
+      for (let i = out.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [out[i], out[j]] = [out[j], out[i]];
+      }
+      return out;
+    }
+
+    function setupHiDPICanvas(canvas, logicalW, logicalH) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      canvas.width = Math.round(logicalW * dpr);
+      canvas.height = Math.round(logicalH * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, dpr, w: logicalW, h: logicalH };
+    }
+
+    // =========================================================================
+    // 1. CUSTOM MAGNETIC CURSOR (GPU-COMPOSITED, IDLE-PAUSED, POINTER-GATED)
+    // =========================================================================
+    (() => {
+      const finePointer = window.matchMedia('(pointer: fine) and (hover: hover)').matches;
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const cursor = document.getElementById('cursor');
+      const follower = document.getElementById('cursor-follower');
+      if (!finePointer || reducedMotion || !cursor || !follower) return;
+
+      let mouseX = window.innerWidth / 2;
+      let mouseY = window.innerHeight / 2;
+      let followerX = mouseX;
+      let followerY = mouseY;
+      let rafId = null;
+      let visible = false;
+
+      function setPos(el, x, y) {
+        el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+      }
+
+      function stepCursor() {
+        const dx = mouseX - followerX;
+        const dy = mouseY - followerY;
+        followerX += dx * 0.15;
+        followerY += dy * 0.15;
+        setPos(follower, followerX, followerY);
+
+        if (Math.hypot(dx, dy) > 0.25) {
+          rafId = requestAnimationFrame(stepCursor);
+        } else {
+          followerX = mouseX;
+          followerY = mouseY;
+          setPos(follower, followerX, followerY);
+          rafId = null;
+        }
+      }
+
+      window.addEventListener('mousemove', (e) => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+        if (!visible) {
+          visible = true;
+          followerX = mouseX;
+          followerY = mouseY;
+          cursor.style.opacity = '1';
+          follower.style.opacity = '1';
+          setPos(follower, followerX, followerY);
+        }
+        setPos(cursor, mouseX, mouseY);
+        if (rafId === null) {
+          rafId = requestAnimationFrame(stepCursor);
+        }
+      }, { passive: true });
+
+      document.addEventListener('mouseleave', () => {
+        visible = false;
+        cursor.style.opacity = '0';
+        follower.style.opacity = '0';
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      });
     })();
 
     // =========================================================================
@@ -1517,14 +1572,28 @@
     // =========================================================================
     const ATTIC_W = 19;
     const ATTIC_H = 8;
-    const baseGrid = Array.from({ length: ATTIC_H }, (_, y) => {
-      return Array.from({ length: ATTIC_W }, (_, x) => {
+    const ATTIC_LOGICAL_W = 700;
+    const ATTIC_LOGICAL_H = 390;
+
+    const baseGrid = Array.from({ length: ATTIC_H }, (_, y) =>
+      Array.from({ length: ATTIC_W }, (_, x) => {
         if (y === 0) return (x >= 2 && x <= 16) ? 2 : 1;
         if (y === 7) return 1;
         const inset = 1 + y;
         return (x >= inset && x <= ATTIC_W - 1 - inset) ? 0 : 1;
-      });
-    });
+      })
+    );
+
+    const colClearance = Array.from({ length: ATTIC_H }, (_, y) =>
+      Array.from({ length: ATTIC_W }, (_, x) => {
+        let c = 0;
+        for (let yy = y + 1; yy < ATTIC_H; yy++) {
+          if (baseGrid[yy][x] === 0) c++;
+          else break;
+        }
+        return c;
+      })
+    );
 
     // Cell types: 1 = Solid, 2 = Solid + Support Bolt, 3 = Pin(+), 4 = Wall/Background(□)
     const FURNITURE_POOL = [
@@ -1562,29 +1631,95 @@
         cells: [[0,0,4],[1,0,4],[0,1,4],[1,1,4]], desc: 'Background (□) wall poster adding Stim + Appeal without blocking floor tiles.' }
     ];
 
+    // Precompute orientations and flags once per furniture piece
+    for (const it of FURNITURE_POOL) {
+      it.hasPins = it.cells.some(c => c[2] === 3);
+      it.hasSup = it.cells.some(c => c[2] === 2);
+      it.isWall = it.cells.every(c => c[2] === 4);
+      it.wave = (it.hasPins && it.hasSup) ? 0 : (!it.hasPins && it.hasSup) ? 1 : (it.hasPins ? 2 : 3);
+      const flipped = it.cells.map(([dx, dy, t]) => [it.w - 1 - dx, dy, t]);
+      const sigA = it.cells.map(c => c.join(',')).sort().join('|');
+      const sigB = flipped.map(c => c.join(',')).sort().join('|');
+      it.orientations = sigA === sigB
+        ? [{ cells: it.cells, flipped: false }]
+        : [{ cells: it.cells, flipped: false }, { cells: flipped, flipped: true }];
+    }
+
+    const DEFAULT_INSP = {
+      name: 'Click any furniture piece',
+      meta: 'Hover or click on the Attic blueprint to see its build order (#01 → #N), anchor shelf, and stat yield.',
+      desc: 'Notice how wide shelf-providers (like tables & bookshelves) are placed first along the floor under the tall center peak, while 1-tile toppers pack snugly into the sloped eaves or stack on top!'
+    };
+
+    // Cached DOM references
+    const atticCanvas = document.getElementById('atticCanvas');
+    const atticStimEl = document.getElementById('atticStim');
+    const atticComfEl = document.getElementById('atticComf');
+    const atticHealEl = document.getElementById('atticHeal');
+    const atticProbEl = document.getElementById('atticProb');
+    const inspNameEl = document.getElementById('inspName');
+    const inspMetaEl = document.getElementById('inspMeta');
+    const inspDescEl = document.getElementById('inspDesc');
+    const toggleRareBtn = document.getElementById('toggleRareBtn');
+    const saStepTxtEl = document.getElementById('saStepTxt');
+    const saScoreTxtEl = document.getElementById('saScoreTxt');
+    const goalBtns = Array.from(document.querySelectorAll('[data-goal]'));
+
+    const atticSetup = setupHiDPICanvas(atticCanvas, ATTIC_LOGICAL_W, ATTIC_LOGICAL_H);
+    const actx = atticSetup.ctx;
+
+    const atticTile = Math.floor(Math.min((ATTIC_LOGICAL_W - 44) / ATTIC_W, (ATTIC_LOGICAL_H - 36) / ATTIC_H));
+    const atticGridMetrics = {
+      ox: Math.floor((ATTIC_LOGICAL_W - atticTile * ATTIC_W) / 2),
+      oy: Math.floor((ATTIC_LOGICAL_H - atticTile * ATTIC_H) / 2),
+      tile: atticTile
+    };
+
+    // Pre-render static Attic base grid onto an offscreen canvas once
+    const staticGridCanvas = document.createElement('canvas');
+    const staticGridSetup = setupHiDPICanvas(staticGridCanvas, ATTIC_LOGICAL_W, ATTIC_LOGICAL_H);
+    (() => {
+      const sctx = staticGridSetup.ctx;
+      const { ox, oy, tile } = atticGridMetrics;
+      for (let y = 0; y < ATTIC_H; y++) {
+        for (let x = 0; x < ATTIC_W; x++) {
+          const val = baseGrid[y][x];
+          const px = ox + x * tile;
+          const py = oy + (ATTIC_H - 1 - y) * tile;
+          if (val === 0) {
+            sctx.fillStyle = '#24211f';
+            sctx.fillRect(px, py, tile, tile);
+            sctx.strokeStyle = 'rgba(232,228,223,0.06)';
+            sctx.strokeRect(px + 0.5, py + 0.5, tile - 1, tile - 1);
+          } else if (val === 2) {
+            sctx.fillStyle = '#4a3a2d';
+            sctx.fillRect(px, py, tile, tile);
+            sctx.fillStyle = '#705844';
+            sctx.fillRect(px, py, tile, 3);
+            sctx.beginPath();
+            sctx.arc(px + tile / 2, py + tile / 2, 3.2, 0, Math.PI * 2);
+            sctx.fillStyle = '#e8dfd5';
+            sctx.fill();
+          } else {
+            sctx.fillStyle = '#141312';
+            sctx.fillRect(px, py, tile, tile);
+          }
+        }
+      }
+    })();
+
     let atticGoal = 'breeding';
     let activeIds = new Set(['couch','cat_bed','sewer_sm','tv_set','medkit','cattree','robo_part','painting_1','fairy_jar','wall_shelf']);
     let currentPlacements = [];
+    let currentAtticEval = null;
     let selectedPlacement = null;
     let hoveredPlacement = null;
     let saTimer = null;
-
-    const atticCanvas = document.getElementById('atticCanvas');
-    const actx = atticCanvas.getContext('2d');
-    let atticGridMetrics = { ox: 0, oy: 0, tile: 32 };
     let atticHitMap = new Map();
 
     function itemStats(it) {
       const m = it.isRare ? 2 : 1;
       return { stim: it.stim * m, comf: it.comf * m, heal: it.heal * m, app: it.app * m };
-    }
-
-    function getOrientations(item) {
-      const norm = item.cells;
-      const flipped = norm.map(([dx, dy, t]) => [item.w - 1 - dx, dy, t]);
-      const sigA = norm.map(c => c.join(',')).sort().join('|');
-      const sigB = flipped.map(c => c.join(',')).sort().join('|');
-      return sigA === sigB ? [{ cells: norm, flipped: false }] : [{ cells: norm, flipped: false }, { cells: flipped, flipped: true }];
     }
 
     function packAttic(itemsList) {
@@ -1595,17 +1730,8 @@
       const supOwner = Array.from({ length: ATTIC_H }, () => Array(ATTIC_W).fill(null));
       const placements = [];
 
-      const clearance = (x, y) => {
-        let c = 0;
-        for (let yy = y + 1; yy < ATTIC_H; yy++) {
-          if (baseGrid[yy][x] === 0) c++; else break;
-        }
-        return c;
-      };
-
       const canPlace = (item, cells, x0, y0) => {
         if (x0 < 0 || y0 < 0 || x0 + item.w > ATTIC_W || y0 + item.h > ATTIC_H) return false;
-        const isPureWall = cells.every(c => c[2] === 4);
         for (const [dx, dy, t] of cells) {
           const rx = x0 + dx, ry = y0 + dy;
           if (t === 3) {
@@ -1614,19 +1740,14 @@
             if (baseGrid[ry][rx] !== 0 || occ[ry][rx]) return false;
           } else if (t === 4) {
             if (baseGrid[ry][rx] !== 0) return false;
-            if (isPureWall && wallOcc[ry][rx]) return false;
+            if (item.isWall && wallOcc[ry][rx]) return false;
           }
         }
         return true;
       };
 
-      const hasPins = it => it.cells.some(c => c[2] === 3);
-      const hasSup = it => it.cells.some(c => c[2] === 2);
-      const isWall = it => it.cells.every(c => c[2] === 4);
-
       const ordered = [...itemsList].sort((a, b) => {
-        const wave = it => (hasPins(it) && hasSup(it)) ? 0 : (!hasPins(it) && hasSup(it)) ? 1 : (hasPins(it) ? 2 : 3);
-        const dw = wave(a) - wave(b);
+        const dw = a.wave - b.wave;
         if (dw !== 0) return dw;
         return (b.w * b.h + (b.isRare ? 3 : 0)) - (a.w * a.h + (a.isRare ? 3 : 0));
       });
@@ -1635,26 +1756,26 @@
       for (const item of ordered) {
         let best = null;
         let bestScore = -1e9;
-        const orients = getOrientations(item);
-        const itemHasSup = hasSup(item);
-        const itemHasPins = hasPins(item);
 
         for (let y0 = 0; y0 <= ATTIC_H - item.h; y0++) {
           for (let x0 = 0; x0 <= ATTIC_W - item.w; x0++) {
-            for (const { cells, flipped } of orients) {
+            for (const { cells, flipped } of item.orientations) {
               if (!canPlace(item, cells, x0, y0)) continue;
               let minClear = 99;
               for (const [dx, dy, t] of cells) {
-                if (t === 1 || t === 2) minClear = Math.min(minClear, clearance(x0 + dx, y0 + dy));
+                if (t === 1 || t === 2) {
+                  const c = colClearance[y0 + dy][x0 + dx];
+                  if (c < minClear) minClear = c;
+                }
               }
               if (minClear === 99) minClear = 2;
 
               let sc = 0;
-              if (isWall(item)) {
+              if (item.isWall) {
                 sc = y0 * 10 - Math.abs(x0 - 8);
-              } else if (!itemHasPins && itemHasSup) {
+              } else if (!item.hasPins && item.hasSup) {
                 sc = 40 - Math.abs(y0 - 3) * 14 - Math.abs(x0 - 8) * 0.5;
-              } else if (itemHasSup) {
+              } else if (item.hasSup) {
                 sc = -y0 * 18 + Math.min(minClear, 5) * 10 - Math.abs(x0 - 8) * 0.25;
               } else {
                 sc = (y0 >= 1 ? y0 * 24 : -22) + (6 - Math.min(minClear, 6)) * 5 - (flipped ? 0.2 : 0);
@@ -1670,7 +1791,6 @@
         if (best) {
           const deps = new Set();
           const depNames = [];
-          const pureWall = isWall(item);
           for (const [dx, dy, t] of best.cells) {
             const rx = best.x0 + dx, ry = best.y0 + dy;
             if (t === 3) {
@@ -1686,20 +1806,20 @@
                 sup[ry][rx] = true;
                 supOwner[ry][rx] = item;
               }
-            } else if (t === 4 && pureWall) {
+            } else if (t === 4 && item.isWall) {
               wallOcc[ry][rx] = true;
             }
           }
           placements.push({
             item, x0: best.x0, y0: best.y0, cells: best.cells, flipped: best.flipped,
-            deps, restsOn: !itemHasPins ? (pureWall ? 'Wall Background' : 'Floating Sky-Shelf') : (depNames.length ? `On ${depNames[0]}` : 'Attic Floor'),
+            deps,
+            restsOn: !item.hasPins ? (item.isWall ? 'Wall Background' : 'Floating Sky-Shelf') : (depNames.length ? `On ${depNames[0]}` : 'Attic Floor'),
             orderNum: placements.length + 1
           });
           placedItems.push(item);
         }
       }
 
-      placements.forEach((p, idx) => p.orderNum = idx + 1);
       return { placements, placedItems };
     }
 
@@ -1709,7 +1829,7 @@
         const s = itemStats(pl.item);
         stim += s.stim; comf += s.comf; heal += s.heal; app += s.app;
       }
-      const pHigh = (1 + 0.01 * Math.max(0, stim)) / (2 + 0.01 * Math.max(0, stim));
+      const pHigh = pHighFromStim(stim);
       let obj = 0;
       if (atticGoal === 'breeding') {
         const comfPen = Math.max(0, 10 - comf) * 35;
@@ -1724,77 +1844,54 @@
       return { stim, comf, heal, app, pHigh, obj };
     }
 
-    function refreshAttic() {
-      const items = FURNITURE_POOL.filter(it => activeIds.has(it.id));
-      const { placements } = packAttic(items);
+    function commitAtticState(placements, ev) {
       currentPlacements = placements;
+      currentAtticEval = ev || evaluateAttic(placements);
       if (selectedPlacement) {
         selectedPlacement = currentPlacements.find(p => p.item.id === selectedPlacement.item.id) || null;
       }
-      const ev = evaluateAttic(currentPlacements);
-      document.getElementById('atticStim').textContent = ev.stim;
-      document.getElementById('atticComf').textContent = (ev.comf >= 0 ? '+' : '') + ev.comf;
-      document.getElementById('atticHeal').textContent = (ev.heal >= 0 ? '+' : '') + ev.heal;
-      document.getElementById('atticProb').textContent = `${(ev.pHigh * 100).toFixed(1)}%`;
-      document.getElementById('saScoreTxt').textContent = `Objective: ${ev.obj.toFixed(1)} (${currentPlacements.length}/${FURNITURE_POOL.length} packed)`;
+      atticStimEl.textContent = currentAtticEval.stim;
+      atticComfEl.textContent = (currentAtticEval.comf >= 0 ? '+' : '') + currentAtticEval.comf;
+      atticHealEl.textContent = (currentAtticEval.heal >= 0 ? '+' : '') + currentAtticEval.heal;
+      atticProbEl.textContent = `${(currentAtticEval.pHigh * 100).toFixed(1)}%`;
+      saScoreTxtEl.textContent = `Objective: ${currentAtticEval.obj.toFixed(1)} (${currentPlacements.length}/${FURNITURE_POOL.length} packed)`;
       updateInspector(hoveredPlacement || selectedPlacement);
       drawAtticCanvas();
     }
 
+    function refreshAttic() {
+      const items = FURNITURE_POOL.filter(it => activeIds.has(it.id));
+      const { placements } = packAttic(items);
+      commitAtticState(placements);
+    }
+
     function updateInspector(pl) {
-      const btn = document.getElementById('toggleRareBtn');
       if (!pl) {
-        btn.disabled = true;
+        inspNameEl.textContent = DEFAULT_INSP.name;
+        inspMetaEl.textContent = DEFAULT_INSP.meta;
+        inspDescEl.textContent = DEFAULT_INSP.desc;
+        toggleRareBtn.disabled = true;
+        toggleRareBtn.textContent = '★ Toggle Rare (2×)';
         return;
       }
       const it = pl.item;
       const s = itemStats(it);
-      document.getElementById('inspName').textContent = `#${String(pl.orderNum).padStart(2,'0')} ${it.isRare ? '★ ' : ''}${it.name}${pl.flipped ? ' ⇄' : ''}`;
-      document.getElementById('inspMeta').textContent = `${pl.restsOn} • Stim:${s.stim >= 0 ? '+'+s.stim : s.stim}  Comf:${s.comf >= 0 ? '+'+s.comf : s.comf}  Heal:${s.heal >= 0 ? '+'+s.heal : s.heal}  App:${s.app >= 0 ? '+'+s.app : s.app}`;
-      document.getElementById('inspDesc').textContent = it.desc;
-      btn.disabled = !it.canRare;
-      btn.textContent = !it.canRare ? 'Fixed Totem (1×)' : (it.isRare ? '★ Rare Active (2×) — Click to Reset' : '☆ Make Rare (2× Stats)');
+      inspNameEl.textContent = `#${String(pl.orderNum).padStart(2,'0')} ${it.isRare ? '★ ' : ''}${it.name}${pl.flipped ? ' ⇄' : ''}`;
+      inspMetaEl.textContent = `${pl.restsOn} • Stim:${s.stim >= 0 ? '+' + s.stim : s.stim}  Comf:${s.comf >= 0 ? '+' + s.comf : s.comf}  Heal:${s.heal >= 0 ? '+' + s.heal : s.heal}  App:${s.app >= 0 ? '+' + s.app : s.app}`;
+      inspDescEl.textContent = it.desc;
+      toggleRareBtn.disabled = !it.canRare;
+      toggleRareBtn.textContent = !it.canRare ? 'Fixed Totem (1×)' : (it.isRare ? '★ Rare Active (2×) — Click to Reset' : '☆ Make Rare (2× Stats)');
     }
 
     function drawAtticCanvas() {
-      const W = atticCanvas.width, H = atticCanvas.height;
-      actx.clearRect(0, 0, W, H);
+      actx.clearRect(0, 0, ATTIC_LOGICAL_W, ATTIC_LOGICAL_H);
+      actx.drawImage(staticGridCanvas, 0, 0, ATTIC_LOGICAL_W, ATTIC_LOGICAL_H);
       atticHitMap.clear();
 
-      const tile = Math.floor(Math.min((W - 44) / ATTIC_W, (H - 36) / ATTIC_H));
-      const ox = Math.floor((W - tile * ATTIC_W) / 2);
-      const oy = Math.floor((H - tile * ATTIC_H) / 2);
-      atticGridMetrics = { ox, oy, tile };
-
+      const { ox, oy, tile } = atticGridMetrics;
       const activePl = hoveredPlacement || selectedPlacement;
       const activeId = activePl ? activePl.item.id : null;
       const parentIds = activePl ? activePl.deps : new Set();
-
-      for (let y = 0; y < ATTIC_H; y++) {
-        for (let x = 0; x < ATTIC_W; x++) {
-          const val = baseGrid[y][x];
-          const px = ox + x * tile;
-          const py = oy + (ATTIC_H - 1 - y) * tile;
-          if (val === 0) {
-            actx.fillStyle = '#24211f';
-            actx.fillRect(px, py, tile, tile);
-            actx.strokeStyle = 'rgba(232,228,223,0.06)';
-            actx.strokeRect(px + 0.5, py + 0.5, tile - 1, tile - 1);
-          } else if (val === 2) {
-            actx.fillStyle = '#4a3a2d';
-            actx.fillRect(px, py, tile, tile);
-            actx.fillStyle = '#705844';
-            actx.fillRect(px, py, tile, 3);
-            actx.beginPath();
-            actx.arc(px + tile / 2, py + tile / 2, 3.2, 0, Math.PI * 2);
-            actx.fillStyle = '#e8dfd5';
-            actx.fill();
-          } else {
-            actx.fillStyle = '#141312';
-            actx.fillRect(px, py, tile, tile);
-          }
-        }
-      }
 
       for (const pl of currentPlacements) {
         const bgCells = pl.cells.filter(c => c[2] === 4);
@@ -1893,10 +1990,8 @@
 
     function hitTestAttic(e) {
       const rect = atticCanvas.getBoundingClientRect();
-      const scaleX = atticCanvas.width / rect.width;
-      const scaleY = atticCanvas.height / rect.height;
-      const mx = (e.clientX - rect.left) * scaleX;
-      const my = (e.clientY - rect.top) * scaleY;
+      const mx = (e.clientX - rect.left) * (ATTIC_LOGICAL_W / rect.width);
+      const my = (e.clientY - rect.top) * (ATTIC_LOGICAL_H / rect.height);
       const gx = Math.floor((mx - atticGridMetrics.ox) / atticGridMetrics.tile);
       const gy = ATTIC_H - 1 - Math.floor((my - atticGridMetrics.oy) / atticGridMetrics.tile);
       return atticHitMap.get(`${gx},${gy}`) || null;
@@ -1912,45 +2007,46 @@
     });
 
     atticCanvas.addEventListener('mouseleave', () => {
-      hoveredPlacement = null;
-      updateInspector(selectedPlacement);
-      drawAtticCanvas();
+      if (hoveredPlacement !== null) {
+        hoveredPlacement = null;
+        updateInspector(selectedPlacement);
+        drawAtticCanvas();
+      }
     });
 
     atticCanvas.addEventListener('click', (e) => {
-      const hit = hitTestAttic(e);
-      selectedPlacement = hit;
+      selectedPlacement = hitTestAttic(e);
       updateInspector(selectedPlacement);
       drawAtticCanvas();
     });
 
-    document.getElementById('toggleRareBtn').addEventListener('click', () => {
+    toggleRareBtn.addEventListener('click', () => {
       if (!selectedPlacement || !selectedPlacement.item.canRare) return;
       selectedPlacement.item.isRare = !selectedPlacement.item.isRare;
       refreshAttic();
     });
 
     document.getElementById('syncToGeneticsBtn').addEventListener('click', () => {
-      const ev = evaluateAttic(currentPlacements);
+      const ev = currentAtticEval || evaluateAttic(currentPlacements);
       stimSlider.value = Math.min(220, Math.max(0, ev.stim));
       updateGenetics();
       document.getElementById('genetics-lab').scrollIntoView({ behavior: 'smooth' });
     });
 
-    document.querySelectorAll('[data-goal]').forEach(btn => {
+    goalBtns.forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-goal]').forEach(b => b.classList.remove('active'));
+        goalBtns.forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         atticGoal = btn.getAttribute('data-goal');
-        refreshAttic();
+        commitAtticState(currentPlacements);
       });
     });
 
     document.getElementById('shuffleAtticBtn').addEventListener('click', () => {
       if (saTimer) { clearInterval(saTimer); saTimer = null; }
-      const shuffled = [...FURNITURE_POOL].sort(() => Math.random() - 0.5).slice(0, 9);
+      const shuffled = fisherYatesShuffle(FURNITURE_POOL).slice(0, 9);
       activeIds = new Set(shuffled.map(i => i.id));
-      document.getElementById('saStepTxt').textContent = 'Solver: Naive Shuffled Start';
+      saStepTxtEl.textContent = 'Solver: Naive Shuffled Start';
       refreshAttic();
     });
 
@@ -1963,8 +2059,8 @@
       saTimer = setInterval(() => {
         step++;
         temp *= 0.93;
-        const curItems = FURNITURE_POOL.filter(i => activeIds.has(i.id));
-        const curEv = evaluateAttic(packAttic(curItems).placements);
+        const curEv = currentAtticEval || evaluateAttic(currentPlacements);
+        let accepted = null;
 
         for (let t = 0; t < 3; t++) {
           const candSet = new Set(activeIds);
@@ -1988,14 +2084,18 @@
           const delta = newEv.obj - curEv.obj;
           if (delta > 0 || Math.random() < Math.exp(delta / Math.max(0.5, temp))) {
             activeIds = candSet;
+            accepted = { placements: packed.placements, ev: newEv };
             break;
           }
         }
 
-        document.getElementById('saStepTxt').textContent = step < maxSteps
+        saStepTxtEl.textContent = step < maxSteps
           ? `Annealing Step ${step}/${maxSteps} • T = ${temp.toFixed(1)}`
           : `Converged ✔ (45 SA Passes)`;
-        refreshAttic();
+
+        if (accepted) {
+          commitAtticState(accepted.placements, accepted.ev);
+        }
 
         if (step >= maxSteps) {
           clearInterval(saTimer);
@@ -2023,30 +2123,57 @@
     ];
     const catById = new Map(CAT_ROSTER.map(c => [c.id, c]));
     const STAT_KEYS = ['STR', 'DEX', 'CON', 'INT', 'SPD', 'LCK', 'CHA'];
+    const genCache = new Map();
+    const kinCache = new Map();
 
-    function generation(id) {
+    function generation(id, visiting = new Set()) {
       if (!id || !catById.has(id)) return 0;
+      if (genCache.has(id)) return genCache.get(id);
+      if (visiting.has(id)) return 0;
+      visiting.add(id);
       const [p1, p2] = catById.get(id).parents;
-      return 1 + Math.max(generation(p1), generation(p2));
+      const g = 1 + Math.max(generation(p1, visiting), generation(p2, visiting));
+      visiting.delete(id);
+      genCache.set(id, g);
+      return g;
     }
 
-    function kinship(a, b) {
-      if (!a || !b || !catById.has(a) || !catById.has(b)) return 0;
+    function kinship(a, b, depth = 0) {
+      if (!a || !b || depth > 14 || !catById.has(a) || !catById.has(b)) return 0;
+      const key = a <= b ? `${a}:${b}` : `${b}:${a}`;
+      if (kinCache.has(key)) return kinCache.get(key);
+
+      let val;
       if (a === b) {
         const [p1, p2] = catById.get(a).parents;
-        return 0.5 * (1 + kinship(p1, p2));
+        val = 0.5 * (1 + kinship(p1, p2, depth + 1));
+      } else {
+        if (generation(a) < generation(b)) [a, b] = [b, a];
+        const [p1, p2] = catById.get(a).parents;
+        val = (!p1 && !p2) ? 0 : 0.5 * (kinship(p1, b, depth + 1) + kinship(p2, b, depth + 1));
       }
-      if (generation(a) < generation(b)) [a, b] = [b, a];
-      const [p1, p2] = catById.get(a).parents;
-      if (!p1 && !p2) return 0;
-      return 0.5 * (kinship(p1, b) + kinship(p2, b));
+      kinCache.set(key, val);
+      return val;
     }
 
+    const CURVE_LOGICAL_W = 560;
+    const CURVE_LOGICAL_H = 175;
     const parentASel = document.getElementById('parentASelect');
     const parentBSel = document.getElementById('parentBSelect');
+    const cardAEl = document.getElementById('cardA');
+    const cardBEl = document.getElementById('cardB');
     const stimSlider = document.getElementById('stimSlider');
+    const stimReadoutEl = document.getElementById('stimReadout');
+    const coiBannerEl = document.getElementById('coiBanner');
+    const coiValueEl = document.getElementById('coiValue');
+    const coiMessageEl = document.getElementById('coiMessage');
+    const genProbEl = document.getElementById('genProb');
+    const genExpSumEl = document.getElementById('genExpSum');
+    const genSkillsEl = document.getElementById('genSkills');
+    const simOutputEl = document.getElementById('simOutput');
     const curveCanvas = document.getElementById('curveCanvas');
-    const cctx = curveCanvas.getContext('2d');
+    const curveSetup = setupHiDPICanvas(curveCanvas, CURVE_LOGICAL_W, CURVE_LOGICAL_H);
+    const cctx = curveSetup.ctx;
 
     CAT_ROSTER.forEach(cat => {
       parentASel.add(new Option(`${cat.name} — ${cat.lineage}`, cat.id));
@@ -2057,22 +2184,50 @@
 
     function renderCatMiniCard(el, cat) {
       const combatSum = STAT_KEYS.slice(0, 6).reduce((acc, k) => acc + cat.stats[k], 0);
-      const bars = STAT_KEYS.map(k => {
+      const frag = document.createDocumentFragment();
+
+      const nameDiv = document.createElement('div');
+      nameDiv.className = 'cat-mini-name';
+      nameDiv.textContent = cat.name;
+      frag.appendChild(nameDiv);
+
+      const subDiv = document.createElement('div');
+      subDiv.className = 'cat-mini-sub';
+      subDiv.textContent = `${cat.lineage} • Combat Sum: ${combatSum}`;
+      frag.appendChild(subDiv);
+
+      for (const k of STAT_KEYS) {
         const v = cat.stats[k];
-        const cls = k === 'CHA' ? 'cha' : (v >= 7 ? 'seven' : '');
-        return `
-          <div class="stat-bar-row">
-            <span style="color:${k === 'CHA' ? 'var(--rose)' : 'var(--text-muted)'};">${k}</span>
-            <div class="stat-bar-track"><div class="stat-bar-fill ${cls}" style="width:${(v / 7) * 100}%;"></div></div>
-            <span style="text-align:right; color:${v >= 7 && k !== 'CHA' ? 'var(--gold)' : 'var(--text)'};">${v}</span>
-          </div>`;
-      }).join('');
-      el.innerHTML = `
-        <div class="cat-mini-name">${cat.name}</div>
-        <div class="cat-mini-sub">${cat.lineage} • Combat Sum: ${combatSum}</div>
-        ${bars}
-        <div style="margin-top:8px; font-family:var(--font-mono); font-size:0.7rem; color:var(--clay);">${cat.skills.join(' • ')}</div>
-      `;
+        const row = document.createElement('div');
+        row.className = 'stat-bar-row';
+
+        const lbl = document.createElement('span');
+        lbl.style.color = k === 'CHA' ? 'var(--rose)' : 'var(--text-muted)';
+        lbl.textContent = k;
+
+        const track = document.createElement('div');
+        track.className = 'stat-bar-track';
+
+        const fill = document.createElement('div');
+        fill.className = 'stat-bar-fill' + (k === 'CHA' ? ' cha' : (v >= 7 ? ' seven' : ''));
+        fill.style.width = `${(v / 7) * 100}%`;
+        track.appendChild(fill);
+
+        const valSpan = document.createElement('span');
+        valSpan.style.textAlign = 'right';
+        valSpan.style.color = (v >= 7 && k !== 'CHA') ? 'var(--gold)' : 'var(--text)';
+        valSpan.textContent = String(v);
+
+        row.append(lbl, track, valSpan);
+        frag.appendChild(row);
+      }
+
+      const skillsDiv = document.createElement('div');
+      skillsDiv.className = 'cat-mini-skills';
+      skillsDiv.textContent = cat.skills.join(' • ');
+      frag.appendChild(skillsDiv);
+
+      el.replaceChildren(frag);
     }
 
     function computeGeneticsState() {
@@ -2081,7 +2236,7 @@
       const rawStim = Number(stimSlider.value);
       const coi = a.id === b.id ? 1.0 : kinship(a.id, b.id);
       const effStim = Math.max(0, rawStim * Math.max(0.25, 1.0 - coi * 3.5));
-      const pHigh = (1 + 0.01 * effStim) / (2 + 0.01 * effStim);
+      const pHigh = pHighFromStim(effStim);
       const pSp1 = Math.min(1, 0.20 + 0.025 * effStim);
       const pPas = Math.min(1, 0.05 + 0.01 * effStim);
       const defectChance = coi >= 0.05 ? Math.min(0.65, coi * 1.5) : 0.0;
@@ -2096,7 +2251,7 @@
     }
 
     function drawSciresMCurve(st) {
-      const W = curveCanvas.width, H = curveCanvas.height;
+      const W = CURVE_LOGICAL_W, H = CURVE_LOGICAL_H;
       cctx.clearRect(0, 0, W, H);
       const padL = 44, padR = 18, padT = 18, padB = 28;
       const plotW = W - padL - padR, plotH = H - padT - padB;
@@ -2129,7 +2284,7 @@
 
       cctx.beginPath();
       for (let s = 0; s <= 220; s += 2) {
-        const p = (1 + 0.01 * s) / (2 + 0.01 * s);
+        const p = pHighFromStim(s);
         if (s === 0) cctx.moveTo(xFor(s), yFor(p));
         else cctx.lineTo(xFor(s), yFor(p));
       }
@@ -2138,7 +2293,7 @@
       cctx.stroke();
 
       if (st.coi > 0) {
-        const rawP = (1 + 0.01 * st.rawStim) / (2 + 0.01 * st.rawStim);
+        const rawP = pHighFromStim(st.rawStim);
         cctx.beginPath();
         cctx.moveTo(xFor(st.rawStim), yFor(rawP));
         cctx.lineTo(xFor(st.effStim), yFor(st.pHigh));
@@ -2154,7 +2309,7 @@
 
       cctx.beginPath();
       cctx.arc(xFor(st.effStim), yFor(st.pHigh), 6, 0, Math.PI * 2);
-      cctx.fillStyle = st.coi > 0.1 ? '#c77b8b' : '#d9a85b';
+      cctx.fillStyle = st.coi > MAX_ALLOWED_COI ? '#c77b8b' : '#d9a85b';
       cctx.fill();
       cctx.strokeStyle = '#121110';
       cctx.lineWidth = 2;
@@ -2163,45 +2318,42 @@
 
     function updateGenetics() {
       const st = computeGeneticsState();
-      renderCatMiniCard(document.getElementById('cardA'), st.a);
-      renderCatMiniCard(document.getElementById('cardB'), st.b);
+      renderCatMiniCard(cardAEl, st.a);
+      renderCatMiniCard(cardBEl, st.b);
 
-      document.getElementById('stimReadout').textContent =
+      stimReadoutEl.textContent =
         `Raw: ${st.rawStim} • Effective: ${st.effStim.toFixed(0)}${st.coi > 0 ? ' (COI Penalized)' : ''}`;
 
-      const banner = document.getElementById('coiBanner');
-      const coiValEl = document.getElementById('coiValue');
-      const coiMsgEl = document.getElementById('coiMessage');
-      coiValEl.textContent = `${(st.coi * 100).toFixed(1)}%`;
+      coiValueEl.textContent = `${(st.coi * 100).toFixed(1)}%`;
 
-      banner.className = 'coi-banner';
+      coiBannerEl.className = 'coi-banner';
       if (st.a.id === st.b.id) {
-        banner.classList.add('danger');
-        coiMsgEl.textContent = 'Invalid pair: select two different cats.';
-      } else if (st.coi > 0.10) {
-        banner.classList.add('danger');
-        coiMsgEl.textContent = `Blocked by COI ≤ 10% guard! Effective Stim cut to ${st.effStim.toFixed(0)} and defect risk jumps to ${(st.defectChance * 100).toFixed(0)}%.`;
+        coiBannerEl.classList.add('danger');
+        coiMessageEl.textContent = 'Invalid pair: select two different cats.';
+      } else if (st.coi > MAX_ALLOWED_COI) {
+        coiBannerEl.classList.add('danger');
+        coiMessageEl.textContent = `Blocked by COI ≤ 12.5% guard! Effective Stim cut to ${st.effStim.toFixed(0)} and defect risk jumps to ${(st.defectChance * 100).toFixed(0)}%.`;
       } else if (st.coi > 0) {
-        banner.classList.add('warn');
-        coiMsgEl.textContent = `Mild shared ancestry — moderate Stim attenuation (${(st.defectChance * 100).toFixed(0)}% defect risk).`;
+        coiBannerEl.classList.add('warn');
+        coiMessageEl.textContent = `Mild shared ancestry — moderate Stim attenuation (${(st.defectChance * 100).toFixed(0)}% defect risk).`;
       } else if (st.a.id === 6 || st.b.id === 6) {
-        banner.classList.add('warn');
-        coiMsgEl.textContent = '0% COI, but Barnaby has CHA 7 & weak combat stats—penalized by CHA=0.20 anti-drift weighting!';
+        coiBannerEl.classList.add('warn');
+        coiMessageEl.textContent = '0% COI, but Barnaby has CHA 7 & weak combat stats—penalized by CHA=0.20 anti-drift weighting!';
       } else {
-        banner.classList.add('safe');
-        coiMsgEl.textContent = 'Optimal 0% COI outcross — full room Stimulation preserved with complementary 7-stat synergy.';
+        coiBannerEl.classList.add('safe');
+        coiMessageEl.textContent = 'Optimal 0% COI outcross — full room Stimulation preserved with complementary 7-stat synergy.';
       }
 
-      document.getElementById('genProb').textContent = `${(st.pHigh * 100).toFixed(1)}%`;
-      document.getElementById('genExpSum').textContent = st.expSum.toFixed(1);
-      document.getElementById('genSkills').textContent = `${Math.round(st.pSp1 * 100)}% / ${Math.round(st.pPas * 100)}%`;
+      genProbEl.textContent = `${(st.pHigh * 100).toFixed(1)}%`;
+      genExpSumEl.textContent = st.expSum.toFixed(1);
+      genSkillsEl.textContent = `${Math.round(st.pSp1 * 100)}% / ${Math.round(st.pPas * 100)}%`;
       drawSciresMCurve(st);
     }
 
     document.getElementById('simKittensBtn').addEventListener('click', () => {
       const st = computeGeneticsState();
       if (st.a.id === st.b.id) {
-        document.getElementById('simOutput').textContent = 'Select two distinct cats to simulate offspring.';
+        simOutputEl.textContent = 'Select two distinct cats to simulate offspring.';
         return;
       }
       let sumTotal = 0, superKittens = 0, defects = 0, bestSum = 0;
@@ -2219,11 +2371,34 @@
         if (sevens >= 4) superKittens++;
         if (Math.random() < st.defectChance) defects++;
       }
-      document.getElementById('simOutput').innerHTML =
-        `<strong style="color:var(--text);">100-Kitten Monte Carlo Result (${st.a.name} × ${st.b.name}):</strong><br>` +
-        `• Mean Combat Stat Sum: <span style="color:var(--sage);">${(sumTotal / 100).toFixed(2)}</span> (Best Kitten: <span style="color:var(--gold);">${bestSum}/42</span>)<br>` +
-        `• Elite Offspring (≥ 4 stats at 7): <span style="color:var(--gold);">${superKittens} / 100</span><br>` +
-        `• Inbreeding Birth Defects Rolled: <span style="color:${defects > 0 ? 'var(--rose)' : 'var(--sage)'};">${defects} / 100</span>`;
+
+      const frag = document.createDocumentFragment();
+      const title = document.createElement('strong');
+      title.style.color = 'var(--text)';
+      title.textContent = `100-Kitten Monte Carlo Result (${st.a.name} × ${st.b.name}):`;
+      frag.append(title, document.createElement('br'));
+
+      const spanWith = (text, color) => {
+        const s = document.createElement('span');
+        s.style.color = color;
+        s.textContent = text;
+        return s;
+      };
+
+      frag.append(
+        document.createTextNode('• Mean Combat Stat Sum: '),
+        spanWith((sumTotal / 100).toFixed(2), 'var(--sage)'),
+        document.createTextNode(' (Best Kitten: '),
+        spanWith(`${bestSum}/42`, 'var(--gold)'),
+        document.createTextNode(')'),
+        document.createElement('br'),
+        document.createTextNode('• Elite Offspring (≥ 4 stats at 7): '),
+        spanWith(`${superKittens} / 100`, 'var(--gold)'),
+        document.createElement('br'),
+        document.createTextNode('• Inbreeding Birth Defects Rolled: '),
+        spanWith(`${defects} / 100`, defects > 0 ? 'var(--rose)' : 'var(--sage)')
+      );
+      simOutputEl.replaceChildren(frag);
     });
 
     document.querySelectorAll('[data-preset]').forEach(btn => {
