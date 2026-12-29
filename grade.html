@@ -7,7 +7,7 @@
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Plus+Jakarta+Sans:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600&family=Playfair+Display:wght@400;600&display=swap" rel="stylesheet">
 
   <style>
     :root {
@@ -49,32 +49,58 @@
       overflow-x: hidden;
     }
 
-    /* Custom Magnetic Cursor */
+    .svg-defs {
+      position: absolute;
+      width: 0;
+      height: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    /* Custom Magnetic Cursor (Fine-Pointer Desktops Only, GPU-Composited) */
     .custom-cursor {
       position: fixed;
+      top: 0;
+      left: 0;
       width: 12px;
       height: 12px;
+      margin-left: -6px;
+      margin-top: -6px;
       background: var(--brick);
       border-radius: 50%;
       pointer-events: none;
-      transform: translate(-50%, -50%);
-      transition: width 0.3s cubic-bezier(0.25, 1, 0.5, 1), 
-                  height 0.3s cubic-bezier(0.25, 1, 0.5, 1), 
-                  background-color 0.3s ease;
+      opacity: 0;
+      will-change: transform;
+      transition: width 0.3s cubic-bezier(0.25, 1, 0.5, 1),
+                  height 0.3s cubic-bezier(0.25, 1, 0.5, 1),
+                  background-color 0.3s ease,
+                  opacity 0.2s ease;
       z-index: 9999;
       mix-blend-mode: difference;
     }
 
     .custom-cursor-follower {
       position: fixed;
+      top: 0;
+      left: 0;
       width: 40px;
       height: 40px;
+      margin-left: -20px;
+      margin-top: -20px;
       border: 1px solid rgba(224, 122, 82, 0.5);
       border-radius: 50%;
       pointer-events: none;
-      transform: translate(-50%, -50%);
-      transition: transform 0.15s ease-out;
+      opacity: 0;
+      will-change: transform;
+      transition: opacity 0.2s ease;
       z-index: 9998;
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      .custom-cursor,
+      .custom-cursor-follower {
+        display: none !important;
+      }
     }
 
     /* Navigation Header */
@@ -101,6 +127,22 @@
       color: var(--text);
       text-decoration: none;
       font-weight: 600;
+    }
+
+    .header-lattice-wrap {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 0 24px;
+      opacity: 0.68;
+      pointer-events: none;
+      filter: drop-shadow(0 0 12px rgba(194, 94, 56, 0.22));
+    }
+
+    .header-lattice-svg {
+      max-width: 100%;
+      height: auto;
     }
 
     nav {
@@ -135,6 +177,17 @@
       opacity: 0.22;
     }
 
+    .lower-wave-decal {
+      position: absolute;
+      bottom: 65px;
+      left: 0;
+      width: 100%;
+      height: 160px;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.14;
+    }
+
     /* Main Container */
     main {
       flex: 1;
@@ -144,6 +197,20 @@
       width: 100%;
       position: relative;
       z-index: 2;
+    }
+
+    .title-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      max-width: 1100px;
+      margin: -28px auto 10px;
+    }
+
+    .caliper-ornament {
+      opacity: 0.6;
+      display: block;
     }
 
     .nav-back-wrapper {
@@ -195,6 +262,10 @@
       opacity: 0.5;
     }
 
+    .datum-ornament {
+      opacity: 0.8;
+    }
+
     .datum-bar {
       flex: 1;
       height: 1px;
@@ -205,10 +276,32 @@
       background: linear-gradient(90deg, rgba(224,122,82,0.1) 0%, var(--brick) 100%);
     }
 
+    .bottom-ornament {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      margin-top: 72px;
+      opacity: 0.38;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .bottom-ornament-line {
+      flex: 1;
+      max-width: 260px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--clay));
+    }
+
+    .bottom-ornament-line.right {
+      background: linear-gradient(90deg, var(--clay), transparent);
+    }
+
     /* ============================================================== */
-    /* UNIFIED BUTTON BASE & HOVER GLOW (MATCHING DEMO.HTML)          */
+    /* SCOPED BUTTON BASE & HOVER GLOW                                */
     /* ============================================================== */
-    button {
+    .btn {
       background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
@@ -225,8 +318,8 @@
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
     }
 
-    button:hover:not(:disabled),
-    button.active-mode:not(:disabled) {
+    .btn:hover:not(:disabled),
+    .btn.active-mode:not(:disabled) {
       background: var(--card-bg);
       border-color: var(--brick);
       color: var(--brick-light);
@@ -338,9 +431,15 @@
     }
 
     .planchet-dropzone:hover,
-    .planchet-dropzone.dragover {
+    .planchet-dropzone.dragover,
+    .planchet-dropzone:focus-within {
       border-color: var(--brick-light);
       background: radial-gradient(circle at center, rgba(194, 94, 56, 0.12) 0%, rgba(18, 17, 16, 0.95) 100%);
+    }
+
+    .planchet-dropzone:focus-within {
+      outline: 2px solid var(--brick-light);
+      outline-offset: 2px;
     }
 
     .planchet-dropzone input[type="file"] {
@@ -360,7 +459,8 @@
       transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
     }
 
-    .planchet-dropzone:hover .reticle-guide {
+    .planchet-dropzone:hover .reticle-guide,
+    .planchet-dropzone:focus-within .reticle-guide {
       transform: scale(1.04) rotate(8deg);
       opacity: 0.72;
     }
@@ -427,6 +527,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
       margin-top: 14px;
       min-height: 32px;
       font-family: var(--font-mono);
@@ -434,34 +535,15 @@
       color: var(--text-muted);
     }
 
-    /* Clear Button (inherits demo.html hover glow from button rule) */
     .clear-img-btn {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
       padding: 6px 14px;
-      font-family: var(--font-sans);
       font-size: 0.68rem;
-      font-weight: 500;
       letter-spacing: 0.1em;
-      text-transform: uppercase;
-      border-radius: 4px;
-      cursor: pointer;
       display: none;
-      transition: all 0.25s cubic-bezier(0.25, 1, 0.5, 1);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
     }
 
     .clear-img-btn.visible {
       display: inline-block;
-    }
-
-    .clear-img-btn:hover {
-      background: var(--card-bg);
-      border-color: var(--brick);
-      color: var(--brick-light);
-      transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(194, 94, 56, 0.25);
     }
 
     /* ============================================================== */
@@ -520,6 +602,7 @@
       font-weight: 600;
       letter-spacing: 0.2em;
       text-transform: uppercase;
+      white-space: nowrap;
       cursor: pointer;
       border-radius: 5px;
       transition: all 0.32s cubic-bezier(0.25, 1, 0.5, 1);
@@ -563,7 +646,6 @@
       text-shadow: 0 0 10px rgba(220, 163, 106, 0.65);
     }
 
-    /* Consistent demo.html hover glow property */
     .grade-btn:hover:not(:disabled) {
       background: linear-gradient(135deg, rgba(214, 108, 64, 0.66) 0%, rgba(56, 32, 24, 0.98) 50%, rgba(214, 108, 64, 0.66) 100%);
       border-color: #f0be88;
@@ -578,7 +660,6 @@
       color: #fff0dc;
     }
 
-    /* Muted disabled state (0 images uploaded or cooldown active) */
     .grade-btn:disabled:not(.grading) {
       background: linear-gradient(135deg, rgba(36, 34, 32, 0.85) 0%, rgba(24, 23, 22, 0.94) 100%);
       opacity: 0.58;
@@ -603,6 +684,8 @@
     .telemetry-bar {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
       gap: 16px;
       font-family: var(--font-mono);
       font-size: 0.72rem;
@@ -864,6 +947,15 @@
       transform: translate(-50%, -100%) translateY(-10px);
     }
 
+    .term-popover.below {
+      transform: translate(-50%, 0) translateY(4px);
+    }
+
+    .term-popover.below.visible {
+      opacity: 1;
+      transform: translate(-50%, 0) translateY(10px);
+    }
+
     /* Downward caret pointing directly to the underlined word */
     .term-popover::after {
       content: "";
@@ -876,6 +968,16 @@
       background: #171514;
       border-right: 1px solid var(--brick-light);
       border-bottom: 1px solid var(--brick-light);
+    }
+
+    /* Upward caret when popover flips below the word */
+    .term-popover.below::after {
+      bottom: auto;
+      top: -6px;
+      border-right: none;
+      border-bottom: none;
+      border-left: 1px solid var(--brick-light);
+      border-top: 1px solid var(--brick-light);
     }
 
     .term-popover-title {
@@ -960,7 +1062,7 @@
 
     @media (max-width: 960px) {
       header { padding: 20px 24px; }
-      .header-lattice-wrap { display: none !important; }
+      .header-lattice-wrap { display: none; }
       nav { gap: 20px; }
       main { padding: 120px 24px 60px; }
       .custom-cursor, .custom-cursor-follower { display: none; }
@@ -974,6 +1076,18 @@
 </head>
 <body>
 
+  <!-- Shared Reusable SVG Symbols -->
+  <svg class="svg-defs" aria-hidden="true">
+    <symbol id="planchet-reticle" viewBox="0 0 200 200" fill="none">
+      <circle cx="100" cy="100" r="90" stroke="var(--clay)" stroke-width="1" stroke-dasharray="4 4" />
+      <circle cx="100" cy="100" r="74" stroke="var(--brick-light)" stroke-width="0.8" opacity="0.6" />
+      <line x1="100" y1="4" x2="100" y2="26" stroke="var(--brick)" stroke-width="1.2" />
+      <line x1="100" y1="174" x2="100" y2="196" stroke="var(--brick)" stroke-width="1.2" />
+      <line x1="4" y1="100" x2="26" y2="100" stroke="var(--brick)" stroke-width="1.2" />
+      <line x1="174" y1="100" x2="196" y2="100" stroke="var(--brick)" stroke-width="1.2" />
+    </symbol>
+  </svg>
+
   <!-- Custom Magnetic Cursor -->
   <div class="custom-cursor" id="cursor"></div>
   <div class="custom-cursor-follower" id="cursor-follower"></div>
@@ -984,13 +1098,13 @@
     <div class="term-popover-desc" id="term-popover-desc"></div>
   </div>
 
-  <!-- Header Navigation (Copied in full from demo.html with Coin-Grading Lattice SVG) -->
-  <header style="padding: 16px 48px;">
+  <!-- Header Navigation -->
+  <header>
     <a href="/" class="brand">Gabriel Forman</a>
 
     <!-- Numismatic Dual-Planchet Inspection & Composite Synthesis Lattice Graphic -->
-    <div class="header-lattice-wrap" style="flex: 1; display: flex; justify-content: center; align-items: center; padding: 0 24px; opacity: 0.68; pointer-events: none; filter: drop-shadow(0 0 12px rgba(194, 94, 56, 0.22));">
-      <svg width="480" height="52" viewBox="0 0 560 84" fill="none" xmlns="http://www.w3.org/2000/svg" style="max-width: 100%; height: auto;">
+    <div class="header-lattice-wrap" aria-hidden="true">
+      <svg class="header-lattice-svg" width="480" height="52" viewBox="0 0 560 84" fill="none" xmlns="http://www.w3.org/2000/svg">
         <!-- Optical Inspection Rays -->
         <g stroke="rgba(224, 122, 82, 0.24)" stroke-width="0.9">
           <line x1="18" y1="18" x2="105" y2="20" stroke-dasharray="2 4" />
@@ -999,7 +1113,6 @@
           <line x1="127" y1="42" x2="193" y2="42" />
           <line x1="105" y1="20" x2="215" y2="20" stroke-dasharray="2 3" />
           <line x1="105" y1="64" x2="215" y2="64" stroke-dasharray="2 3" />
-          <!-- Convergence from Obverse & Reverse Planchets into Central Grading Reticle -->
           <line x1="215" y1="20" x2="330" y2="42" />
           <line x1="237" y1="42" x2="306" y2="42" />
           <line x1="215" y1="64" x2="330" y2="42" />
@@ -1007,17 +1120,17 @@
           <line x1="330" y1="42" x2="415" y2="60" />
         </g>
 
-        <!-- Planchet 1: Obverse Die Circle (cx=105, cy=42) -->
+        <!-- Planchet 1: Obverse Die Circle -->
         <circle cx="105" cy="42" r="22" stroke="var(--brick-light)" stroke-width="0.95" opacity="0.7" />
         <circle cx="105" cy="42" r="16" stroke="var(--clay)" stroke-width="0.75" stroke-dasharray="2 2" opacity="0.55" />
         <line x1="105" y1="23" x2="105" y2="61" stroke="rgba(224, 122, 82, 0.25)" stroke-width="0.75" />
 
-        <!-- Planchet 2: Reverse Die Circle (cx=215, cy=42) -->
+        <!-- Planchet 2: Reverse Die Circle -->
         <circle cx="215" cy="42" r="22" stroke="var(--brick-light)" stroke-width="0.95" opacity="0.7" />
         <circle cx="215" cy="42" r="16" stroke="var(--clay)" stroke-width="0.75" stroke-dasharray="2 2" opacity="0.55" />
         <line x1="215" y1="23" x2="215" y2="61" stroke="rgba(224, 122, 82, 0.25)" stroke-width="0.75" />
 
-        <!-- Central Optical Loupe & Caliper Reticle (cx=330, cy=42) -->
+        <!-- Central Optical Loupe & Caliper Reticle -->
         <circle cx="330" cy="42" r="28" stroke="var(--clay)" stroke-width="0.75" stroke-dasharray="3 3" opacity="0.5" />
         <polygon points="330,27 345,42 330,57 315,42" stroke="var(--brick)" stroke-width="1" fill="rgba(194, 94, 56, 0.1)" />
         <circle cx="330" cy="42" r="9" stroke="var(--brick-light)" stroke-width="0.85" opacity="0.7" />
@@ -1058,7 +1171,7 @@
   </header>
 
   <!-- Background Geometry Decal -->
-  <svg class="bg-decal" viewBox="0 0 1440 600" preserveAspectRatio="none">
+  <svg class="bg-decal" viewBox="0 0 1440 600" preserveAspectRatio="none" aria-hidden="true">
     <path fill="none" stroke="rgba(224,122,82,0.18)" stroke-width="1.3" d="M0,380 C360,520 720,120 1080,390 C1260,500 1360,290 1440,340" />
     <path fill="none" stroke="rgba(214,140,104,0.12)" stroke-width="1" d="M0,430 C360,570 720,170 1080,440 C1260,550 1360,340 1440,390" />
     <circle cx="720" cy="300" r="260" fill="none" stroke="rgba(194,94,56,0.07)" stroke-width="1" stroke-dasharray="4 8" />
@@ -1066,17 +1179,17 @@
 
   <main>
     <!-- Center-Aligned Title Block -->
-    <div style="display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 1100px; margin: -28px auto 10px;">
+    <div class="title-block">
       <div class="nav-back-wrapper">
         <a href="/" class="nav-back">← Back to Overview</a>
       </div>
       <h1>Numismatic Optical Inspection &amp; Grading</h1>
       <p class="subtitle">
-        Upload high-resolution photographs of one or both sides of a coin for automated Sheldon-scale evaluation. Hover or click any <span class="tech-term" tabindex="0" data-term="Technical Term" data-def="Specialized numismatic grading vocabulary is underlined in orange inside your reports. Hover or click to view a plain-English explanation.">underlined term</span> in a report for an instant explanation.
+        Upload high-resolution photographs of one or both sides of a coin for automated Sheldon-scale evaluation. Hover or click any <span class="tech-term" role="button" tabindex="0" aria-describedby="term-popover" data-term="Technical Term" data-def="Specialized numismatic grading vocabulary is underlined in orange inside your reports. Hover or click to view a plain-English explanation.">underlined term</span> in a report for an instant explanation.
       </p>
 
       <!-- Dual-Planchet Caliper Ornament under Title -->
-      <svg width="360" height="16" viewBox="0 0 360 16" fill="none" style="opacity: 0.6; display: block;">
+      <svg class="caliper-ornament" width="360" height="16" viewBox="0 0 360 16" fill="none" aria-hidden="true">
         <circle cx="16" cy="8" r="2" fill="var(--brick)" />
         <line x1="28" y1="8" x2="138" y2="8" stroke="var(--clay)" stroke-width="0.8" stroke-dasharray="3 3" />
         <circle cx="152" cy="8" r="5" stroke="var(--brick-light)" stroke-width="1" />
@@ -1090,9 +1203,9 @@
     </div>
 
     <!-- Symmetrical Datum Divider -->
-    <div class="datum-divider">
+    <div class="datum-divider" aria-hidden="true">
       <div class="datum-bar"></div>
-      <svg width="56" height="14" viewBox="0 0 56 14" fill="none" style="opacity: 0.8;">
+      <svg class="datum-ornament" width="56" height="14" viewBox="0 0 56 14" fill="none">
         <circle cx="6" cy="7" r="2.5" stroke="var(--clay)" stroke-width="1" />
         <line x1="9" y1="7" x2="21" y2="7" stroke="var(--clay)" stroke-width="1" />
         <circle cx="28" cy="7" r="4.5" stroke="var(--brick-light)" stroke-width="1.1" />
@@ -1124,16 +1237,7 @@
 
             <div class="planchet-dropzone" id="obverse-dropzone">
               <input type="file" id="obverse-input" accept="image/jpeg,image/png,image/webp,image/heic" aria-label="Upload Obverse Coin Image" />
-              
-              <!-- Circular Coin Planchet Reticle SVG -->
-              <svg class="reticle-guide" viewBox="0 0 200 200" fill="none">
-                <circle cx="100" cy="100" r="90" stroke="var(--clay)" stroke-width="1" stroke-dasharray="4 4" />
-                <circle cx="100" cy="100" r="74" stroke="var(--brick-light)" stroke-width="0.8" opacity="0.6" />
-                <line x1="100" y1="4" x2="100" y2="26" stroke="var(--brick)" stroke-width="1.2" />
-                <line x1="100" y1="174" x2="100" y2="196" stroke="var(--brick)" stroke-width="1.2" />
-                <line x1="4" y1="100" x2="26" y2="100" stroke="var(--brick)" stroke-width="1.2" />
-                <line x1="174" y1="100" x2="196" y2="100" stroke="var(--brick)" stroke-width="1.2" />
-              </svg>
+              <svg class="reticle-guide" aria-hidden="true"><use href="#planchet-reticle" /></svg>
 
               <div class="dropzone-prompt">
                 <span class="dropzone-icon">⊕</span>
@@ -1146,7 +1250,7 @@
 
             <div class="upload-footer-bar">
               <span id="obverse-file-info">No file selected</span>
-              <button type="button" class="clear-img-btn" id="clear-obverse-btn">Clear ✕</button>
+              <button type="button" class="btn clear-img-btn" id="clear-obverse-btn">Clear ✕</button>
             </div>
           </div>
 
@@ -1175,16 +1279,7 @@
 
             <div class="planchet-dropzone" id="reverse-dropzone">
               <input type="file" id="reverse-input" accept="image/jpeg,image/png,image/webp,image/heic" aria-label="Upload Reverse Coin Image" />
-              
-              <!-- Circular Coin Planchet Reticle SVG -->
-              <svg class="reticle-guide" viewBox="0 0 200 200" fill="none">
-                <circle cx="100" cy="100" r="90" stroke="var(--clay)" stroke-width="1" stroke-dasharray="4 4" />
-                <circle cx="100" cy="100" r="74" stroke="var(--brick-light)" stroke-width="0.8" opacity="0.6" />
-                <line x1="100" y1="4" x2="100" y2="26" stroke="var(--brick)" stroke-width="1.2" />
-                <line x1="100" y1="174" x2="100" y2="196" stroke="var(--brick)" stroke-width="1.2" />
-                <line x1="4" y1="100" x2="26" y2="100" stroke="var(--brick)" stroke-width="1.2" />
-                <line x1="174" y1="100" x2="196" y2="100" stroke="var(--brick)" stroke-width="1.2" />
-              </svg>
+              <svg class="reticle-guide" aria-hidden="true"><use href="#planchet-reticle" /></svg>
 
               <div class="dropzone-prompt">
                 <span class="dropzone-icon">⊕</span>
@@ -1197,7 +1292,7 @@
 
             <div class="upload-footer-bar">
               <span id="reverse-file-info">No file selected</span>
-              <button type="button" class="clear-img-btn" id="clear-reverse-btn">Clear ✕</button>
+              <button type="button" class="btn clear-img-btn" id="clear-reverse-btn">Clear ✕</button>
             </div>
           </div>
 
@@ -1262,8 +1357,8 @@
     </div>
 
     <!-- Bottom Numismatic Balance Ornament -->
-    <div style="display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 72px; opacity: 0.38; pointer-events: none; user-select: none;">
-      <div style="flex: 1; max-width: 260px; height: 1px; background: linear-gradient(90deg, transparent, var(--clay));"></div>
+    <div class="bottom-ornament" aria-hidden="true">
+      <div class="bottom-ornament-line"></div>
       <svg width="92" height="24" viewBox="0 0 92 24" fill="none">
         <circle cx="18" cy="12" r="6" stroke="var(--clay)" stroke-width="0.85" />
         <circle cx="18" cy="12" r="2" fill="var(--brick)" />
@@ -1274,12 +1369,12 @@
         <circle cx="74" cy="12" r="6" stroke="var(--clay)" stroke-width="0.85" />
         <circle cx="74" cy="12" r="2" fill="var(--brick)" />
       </svg>
-      <div style="flex: 1; max-width: 260px; height: 1px; background: linear-gradient(90deg, var(--clay), transparent);"></div>
+      <div class="bottom-ornament-line right"></div>
     </div>
   </main>
 
   <!-- Lower Catenary Wave Decal -->
-  <svg viewBox="0 0 1440 180" preserveAspectRatio="none" style="position: absolute; bottom: 65px; left: 0; width: 100%; height: 160px; pointer-events: none; z-index: 0; opacity: 0.14;">
+  <svg class="lower-wave-decal" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true">
     <path fill="none" stroke="var(--brick-light)" stroke-width="1.2" d="M0,130 C420,40 760,165 1140,70 C1300,30 1390,95 1440,115" />
     <path fill="none" stroke="var(--clay)" stroke-width="0.9" d="M0,155 C420,65 760,190 1140,95 C1300,55 1390,120 1440,140" />
   </svg>
@@ -1290,32 +1385,58 @@
 
   <script>
     // ============================================================================
-    // 1. CUSTOM MAGNETIC CURSOR
+    // 1. CUSTOM MAGNETIC CURSOR (FINE-POINTER ONLY, GPU-COMPOSITED, IDLE-PAUSED)
     // ============================================================================
     const cursor = document.getElementById('cursor');
     const follower = document.getElementById('cursor-follower');
-    let mouseX = window.innerWidth / 2, mouseY = window.innerHeight / 2;
-    let followerX = mouseX, followerY = mouseY;
+    const finePointerMedia = window.matchMedia('(hover: hover) and (pointer: fine)');
 
-    window.addEventListener('mousemove', (e) => {
-      mouseX = e.clientX;
-      mouseY = e.clientY;
-      if (cursor) {
-        cursor.style.left = `${mouseX}px`;
-        cursor.style.top = `${mouseY}px`;
-      }
-    });
+    if (finePointerMedia.matches && cursor && follower) {
+      let mouseX = window.innerWidth / 2;
+      let mouseY = window.innerHeight / 2;
+      let followerX = mouseX;
+      let followerY = mouseY;
+      let rafId = null;
+      let cursorVisible = false;
 
-    function animateCursor() {
-      if (follower) {
-        followerX += (mouseX - followerX) * 0.15;
-        followerY += (mouseY - followerY) * 0.15;
-        follower.style.left = `${followerX}px`;
-        follower.style.top = `${followerY}px`;
+      function animateCursor() {
+        const dx = mouseX - followerX;
+        const dy = mouseY - followerY;
+
+        if (Math.abs(dx) < 0.1 && Math.abs(dy) < 0.1) {
+          followerX = mouseX;
+          followerY = mouseY;
+          follower.style.transform = `translate3d(${followerX}px, ${followerY}px, 0)`;
+          rafId = null;
+          return;
+        }
+
+        followerX += dx * 0.15;
+        followerY += dy * 0.15;
+        follower.style.transform = `translate3d(${followerX}px, ${followerY}px, 0)`;
+        rafId = requestAnimationFrame(animateCursor);
       }
-      requestAnimationFrame(animateCursor);
+
+      window.addEventListener('mousemove', (e) => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+        if (!cursorVisible) {
+          cursorVisible = true;
+          followerX = mouseX;
+          followerY = mouseY;
+          cursor.style.opacity = '1';
+          follower.style.opacity = '1';
+          follower.style.transform = `translate3d(${followerX}px, ${followerY}px, 0)`;
+        }
+        cursor.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0)`;
+        if (rafId === null) {
+          rafId = requestAnimationFrame(animateCursor);
+        }
+      }, { passive: true });
+    } else {
+      if (cursor) cursor.style.display = 'none';
+      if (follower) follower.style.display = 'none';
     }
-    animateCursor();
 
     // ============================================================================
     // 2. NUMISMATIC TECHNICAL GLOSSARY & INTERACTIVE POPOVER ENGINE
@@ -1396,6 +1517,9 @@
     };
 
     const EXCLUDED_TERMS = new Set(['obverse', 'obverses', 'reverse', 'reverses']);
+    const MAX_DYNAMIC_TERMS = 30;
+    const MIN_DYNAMIC_TERM_LEN = 3;
+    const MAX_DYNAMIC_TERM_LEN = 60;
 
     function escapeHtml(str) {
       return String(str)
@@ -1411,46 +1535,94 @@
     }
 
     /**
-     * Converts raw report text into safe HTML with technical terms wrapped in
-     * interactive orange-underlined <span class="tech-term"> elements.
+     * Compiles the glossary regex once per grading response and returns a
+     * reusable formatter for obverse, reverse, and composite reports.
      */
-    function formatReportWithTechnicalTerms(rawText, dynamicGlossary = {}) {
-      if (!rawText) return '';
-
+    function createTermFormatter(dynamicGlossary = {}) {
       const combinedDict = { ...NUMISMATIC_GLOSSARY };
+
       if (dynamicGlossary && typeof dynamicGlossary === 'object') {
+        let addedCount = 0;
         for (const [k, v] of Object.entries(dynamicGlossary)) {
+          if (addedCount >= MAX_DYNAMIC_TERMS) break;
           const normalizedKey = k ? k.toLowerCase().trim() : '';
-          if (normalizedKey && v && !EXCLUDED_TERMS.has(normalizedKey)) {
-            combinedDict[normalizedKey] = String(v);
+          if (
+            normalizedKey.length >= MIN_DYNAMIC_TERM_LEN &&
+            normalizedKey.length <= MAX_DYNAMIC_TERM_LEN &&
+            v &&
+            !EXCLUDED_TERMS.has(normalizedKey)
+          ) {
+            combinedDict[normalizedKey] = String(v).trim();
+            addedCount++;
           }
         }
       }
 
       const allKeys = Object.keys(combinedDict).sort((a, b) => b.length - a.length);
-      if (allKeys.length === 0) return escapeHtml(rawText);
+      if (allKeys.length === 0) {
+        return (rawText) => (rawText ? escapeHtml(rawText) : '');
+      }
 
-      // Match whole words/phrases (including optional plural 's' on single nouns)
-      const pattern = allKeys.map(k => escapeRegex(k)).join('|');
-      const regex = new RegExp(`\\b(${pattern})(s?)\\b`, 'gi');
+      const pattern = allKeys.map((k) => {
+        const escaped = escapeRegex(k);
+        const startBound = /^\w/.test(k) ? '\\b' : '';
+        const endBound = /\w$/.test(k) ? '(?:s)?\\b' : '';
+        return `${startBound}${escaped}${endBound}`;
+      }).join('|');
 
-      const safeText = escapeHtml(rawText);
+      const regex = new RegExp(`(${pattern})`, 'gi');
 
-      return safeText.replace(regex, (fullMatch, baseTerm) => {
-        const lookupKey = baseTerm.toLowerCase();
-        const definition = combinedDict[lookupKey];
-        if (!definition) return fullMatch;
+      return function formatReport(rawText) {
+        if (!rawText) return '';
+        const text = String(rawText);
+        let result = '';
+        let lastIndex = 0;
+        let match;
+        regex.lastIndex = 0;
 
-        const safeTermAttr = escapeHtml(baseTerm);
-        const safeDefAttr = escapeHtml(definition);
-        return `<span class="tech-term" tabindex="0" data-term="${safeTermAttr}" data-def="${safeDefAttr}">${fullMatch}</span>`;
-      });
+        while ((match = regex.exec(text)) !== null) {
+          const fullMatch = match[0];
+          if (match.index > lastIndex) {
+            result += escapeHtml(text.slice(lastIndex, match.index));
+          }
+
+          const lowerFull = fullMatch.toLowerCase();
+          let lookupKey = Object.prototype.hasOwnProperty.call(combinedDict, lowerFull)
+            ? lowerFull
+            : null;
+
+          if (
+            !lookupKey &&
+            lowerFull.endsWith('s') &&
+            Object.prototype.hasOwnProperty.call(combinedDict, lowerFull.slice(0, -1))
+          ) {
+            lookupKey = lowerFull.slice(0, -1);
+          }
+
+          if (lookupKey) {
+            const safeTermAttr = escapeHtml(lookupKey);
+            const safeDefAttr = escapeHtml(combinedDict[lookupKey]);
+            result += `<span class="tech-term" role="button" tabindex="0" aria-describedby="term-popover" data-term="${safeTermAttr}" data-def="${safeDefAttr}">${escapeHtml(fullMatch)}</span>`;
+          } else {
+            result += escapeHtml(fullMatch);
+          }
+
+          lastIndex = match.index + fullMatch.length;
+        }
+
+        if (lastIndex < text.length) {
+          result += escapeHtml(text.slice(lastIndex));
+        }
+
+        return result;
+      };
     }
 
-    // Popover Positioning & Event Delegation (Supports both Hover and Click/Tap)
+    // Popover Positioning & Event Delegation (Supports Hover, Click/Tap, Keyboard & Escape)
     const termPopover = document.getElementById('term-popover');
     const termPopoverTitle = document.getElementById('term-popover-title');
     const termPopoverDesc = document.getElementById('term-popover-desc');
+    const siteHeader = document.querySelector('header');
     let activeTermEl = null;
     let pinnedByClick = false;
 
@@ -1470,13 +1642,15 @@
       termPopover.classList.add('visible');
       termPopover.setAttribute('aria-hidden', 'false');
 
-      positionPopoverAbove(targetEl);
+      positionPopover(targetEl);
     }
 
-    function positionPopoverAbove(targetEl) {
+    function positionPopover(targetEl) {
       if (!targetEl || !termPopover.classList.contains('visible')) return;
       const rect = targetEl.getBoundingClientRect();
       const popWidth = termPopover.offsetWidth || 280;
+      const popHeight = termPopover.offsetHeight || 90;
+      const headerHeight = siteHeader ? siteHeader.offsetHeight : 0;
       const margin = 16;
 
       const wordCenterX = rect.left + rect.width / 2;
@@ -1485,12 +1659,16 @@
         Math.min(window.innerWidth - popWidth / 2 - margin, wordCenterX)
       );
 
-      // Keep caret pointing directly at the word even if box is clamped near screen edge
       const caretOffsetPx = wordCenterX - (clampedCenterX - popWidth / 2);
       const clampedCaretPx = Math.max(14, Math.min(popWidth - 14, caretOffsetPx));
 
+      const spaceAbove = rect.top - headerHeight;
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const shouldFlipBelow = spaceAbove < popHeight + 20 && spaceBelow > spaceAbove;
+
+      termPopover.classList.toggle('below', shouldFlipBelow);
       termPopover.style.left = `${clampedCenterX}px`;
-      termPopover.style.top = `${rect.top}px`;
+      termPopover.style.top = shouldFlipBelow ? `${rect.bottom}px` : `${rect.top}px`;
       termPopover.style.setProperty('--caret-left', `${clampedCaretPx}px`);
     }
 
@@ -1501,7 +1679,7 @@
         activeTermEl = null;
       }
       pinnedByClick = false;
-      termPopover.classList.remove('visible');
+      termPopover.classList.remove('visible', 'below');
       termPopover.setAttribute('aria-hidden', 'true');
     }
 
@@ -1540,20 +1718,37 @@
       }
     });
 
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && activeTermEl) {
+        hideTermPopover(true);
+      } else if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.tech-term')) {
+        e.preventDefault();
+        const termEl = e.target.closest('.tech-term');
+        pinnedByClick = !(activeTermEl === termEl && pinnedByClick);
+        if (pinnedByClick) {
+          showTermPopover(termEl);
+        } else {
+          hideTermPopover(true);
+        }
+      }
+    });
+
     window.addEventListener('scroll', () => {
-      if (activeTermEl) positionPopoverAbove(activeTermEl);
+      if (activeTermEl) positionPopover(activeTermEl);
     }, { passive: true });
 
     window.addEventListener('resize', () => {
-      if (activeTermEl) positionPopoverAbove(activeTermEl);
+      if (activeTermEl) positionPopover(activeTermEl);
     });
 
     // ============================================================================
-    // 3. STATE & RATE LIMIT MANAGEMENT (1 REQUEST PER 60 SECONDS)
+    // 3. STATE & DEMAND-DRIVEN RATE LIMIT MANAGEMENT (1 REQUEST PER 60 SECONDS)
     // ============================================================================
     const COOLDOWN_MS = 60 * 1000;
     const STORAGE_KEY = 'coingrader_last_request_ts';
+    const MAX_IMAGE_BASE64_CHARS = Math.floor(5.5 * 1024 * 1024); // ~4.1 MB decoded max per side
     let memoryLastRequestTs = 0;
+    let cooldownTimerId = null;
 
     const state = {
       obverse: null,
@@ -1619,6 +1814,22 @@
       return elapsed < COOLDOWN_MS ? Math.ceil((COOLDOWN_MS - elapsed) / 1000) : 0;
     }
 
+    function syncCooldownTimer() {
+      const remainingSec = getRemainingCooldownSeconds();
+      if (remainingSec > 0 && cooldownTimerId === null) {
+        cooldownTimerId = setInterval(() => {
+          updateControlsState();
+          if (getRemainingCooldownSeconds() <= 0) {
+            clearInterval(cooldownTimerId);
+            cooldownTimerId = null;
+          }
+        }, 1000);
+      } else if (remainingSec <= 0 && cooldownTimerId !== null) {
+        clearInterval(cooldownTimerId);
+        cooldownTimerId = null;
+      }
+    }
+
     function setCooldownFromNow(seconds = 60) {
       const targetLastTs = Date.now() - (COOLDOWN_MS - seconds * 1000);
       memoryLastRequestTs = targetLastTs;
@@ -1628,6 +1839,7 @@
         // Fallback to in-memory timestamp if storage is restricted
       }
       updateControlsState();
+      syncCooldownTimer();
     }
 
     function updateControlsState() {
@@ -1673,7 +1885,6 @@
 
       if (bothUploaded) {
         gradeBtn.disabled = false;
-        gradeBtn.removeAttribute('disabled');
         gradeBtn.classList.add('armed');
         actionDeck.classList.add('armed');
         setGradeButtonLabel('Grade Coin');
@@ -1681,7 +1892,6 @@
         telemetryStatus.textContent = 'STATUS: BOTH SIDES LOCKED // READY TO GRADE';
       } else if (hasObverse) {
         gradeBtn.disabled = false;
-        gradeBtn.removeAttribute('disabled');
         gradeBtn.classList.add('armed');
         actionDeck.classList.add('armed');
         setGradeButtonLabel('Grade Obverse Only');
@@ -1689,7 +1899,6 @@
         telemetryStatus.textContent = 'STATUS: OBVERSE LOCKED // READY TO GRADE OBVERSE ONLY';
       } else if (hasReverse) {
         gradeBtn.disabled = false;
-        gradeBtn.removeAttribute('disabled');
         gradeBtn.classList.add('armed');
         actionDeck.classList.add('armed');
         setGradeButtonLabel('Grade Reverse Only');
@@ -1706,63 +1915,87 @@
     }
 
     updateControlsState();
-    setInterval(updateControlsState, 500);
+    syncCooldownTimer();
 
     // ============================================================================
-    // 4. IMAGE NORMALIZATION & UPLOAD HANDLERS
+    // 4. IMAGE NORMALIZATION & UPLOAD HANDLERS (OBJECT URL + NEUTRAL CANVAS FILL)
     // ============================================================================
-    function processUploadedImage(file) {
+    function readRawFileFallback(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = () => reject(new Error('Failed to read image file.'));
         reader.onload = (e) => {
-          const dataUrl = e.target.result;
-          const fallbackResolve = () => {
-            const parts = String(dataUrl).split(',');
-            const mimeMatch = parts[0].match(/:(.*?);/);
-            resolve({
-              base64: parts[1],
-              mimeType: mimeMatch ? mimeMatch[1] : (file.type || 'image/jpeg'),
-              previewUrl: dataUrl,
-              name: file.name,
-              dimensions: `${Math.round(file.size / 1024)} KB`
-            });
-          };
-
-          const img = new Image();
-          img.onload = () => {
-            try {
-              const maxDim = 1500;
-              let { width, height } = img;
-              if (width > maxDim || height > maxDim) {
-                const scale = maxDim / Math.max(width, height);
-                width = Math.round(width * scale);
-                height = Math.round(height * scale);
-              }
-              const canvas = document.createElement('canvas');
-              canvas.width = width;
-              canvas.height = height;
-              const ctx = canvas.getContext('2d');
-              ctx.drawImage(img, 0, 0, width, height);
-
-              const outputMime = 'image/jpeg';
-              const compressedDataUrl = canvas.toDataURL(outputMime, 0.9);
-              const base64 = compressedDataUrl.split(',')[1];
-              resolve({
-                base64,
-                mimeType: outputMime,
-                previewUrl: compressedDataUrl,
-                name: file.name,
-                dimensions: `${width}×${height}`
-              });
-            } catch (_) {
-              fallbackResolve();
-            }
-          };
-          img.onerror = fallbackResolve;
-          img.src = dataUrl;
+          const dataUrl = String(e.target.result || '');
+          const parts = dataUrl.split(',');
+          const base64 = parts[1] || '';
+          if (base64.length > MAX_IMAGE_BASE64_CHARS) {
+            reject(new Error('Image exceeds 4 MB and could not be auto-resized. Please upload a JPG, PNG, or WEBP file.'));
+            return;
+          }
+          const mimeMatch = parts[0].match(/:(.*?);/);
+          resolve({
+            base64,
+            mimeType: mimeMatch ? mimeMatch[1] : (file.type || 'image/jpeg'),
+            previewUrl: dataUrl,
+            name: file.name,
+            dimensions: `${Math.round(file.size / 1024)} KB`
+          });
         };
         reader.readAsDataURL(file);
+      });
+    }
+
+    function processUploadedImage(file) {
+      return new Promise((resolve, reject) => {
+        const objectUrl = URL.createObjectURL(file);
+        const img = new Image();
+
+        img.onload = () => {
+          URL.revokeObjectURL(objectUrl);
+          try {
+            const maxDim = 1280;
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              const scale = maxDim / Math.max(width, height);
+              width = Math.round(width * scale);
+              height = Math.round(height * scale);
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+
+            // Fill with neutral mid-gray before drawing so transparent PNG edges stay clear
+            ctx.fillStyle = '#808080';
+            ctx.fillRect(0, 0, width, height);
+            ctx.drawImage(img, 0, 0, width, height);
+
+            const outputMime = 'image/jpeg';
+            const compressedDataUrl = canvas.toDataURL(outputMime, 0.85);
+            const base64 = compressedDataUrl.split(',')[1];
+            if (base64.length > MAX_IMAGE_BASE64_CHARS) {
+              reject(new Error('Processed image exceeds the 4 MB upload limit. Please try a smaller photo.'));
+              return;
+            }
+            resolve({
+              base64,
+              mimeType: outputMime,
+              previewUrl: compressedDataUrl,
+              name: file.name,
+              dimensions: `${width}×${height}`
+            });
+          } catch (_) {
+            readRawFileFallback(file).then(resolve, reject);
+          }
+        };
+
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          readRawFileFallback(file).then(resolve, reject);
+        };
+
+        img.src = objectUrl;
       });
     }
 
@@ -1796,7 +2029,9 @@
           updateControlsState();
         } catch (err) {
           status.textContent = 'Upload Error';
+          status.classList.remove('ready');
           fileInfo.textContent = err.message;
+          input.value = '';
         }
       }
 
@@ -1859,6 +2094,15 @@
       `;
     }
 
+    async function parseJsonSafely(response) {
+      const rawText = await response.text();
+      try {
+        return JSON.parse(rawText);
+      } catch (_) {
+        return { error: `Unexpected server response (HTTP ${response.status}).` };
+      }
+    }
+
     gradeBtn.addEventListener('click', async () => {
       const hasObverse = Boolean(state.obverse);
       const hasReverse = Boolean(state.reverse);
@@ -1885,7 +2129,6 @@
       const revBody = document.getElementById('reverse-report-body');
       const compBody = document.getElementById('composite-report-body');
 
-      // Reset relevant cards before request
       compCard.classList.remove('graded');
 
       if (hasObverse) {
@@ -1929,8 +2172,7 @@
         `;
       }
 
-      // Build payload containing whichever side(s) were submitted
-      const payload = { mode };
+      const payload = {};
       if (hasObverse) {
         payload.obverse = {
           data: state.obverse.base64,
@@ -1951,7 +2193,7 @@
           body: JSON.stringify(payload)
         });
 
-        const result = await response.json();
+        const result = await parseJsonSafely(response);
 
         if (response.status === 429) {
           const waitSec = result.retryAfterSeconds || 60;
@@ -1966,7 +2208,25 @@
         // Start 60-second per-user cooldown after a successful request
         setCooldownFromNow(60);
 
-        // Merge any dynamic technical terms returned by the worker with our built-in glossary
+        // Handle non-coin images cleanly without showing hallucinated grades
+        if (result.isCoin === false) {
+          const reason = result.nonCoinReason || 'The uploaded image(s) do not appear to clearly depict a coin. Please upload a clear photo of a coin.';
+          if (hasObverse) {
+            obvGradeBadge.textContent = 'NOT A COIN';
+            obvBody.textContent = reason;
+          }
+          if (hasReverse) {
+            revGradeBadge.textContent = 'NOT A COIN';
+            revBody.textContent = reason;
+          }
+          compGradeBadge.classList.add('partial');
+          compGradeBadge.textContent = 'N/A';
+          compCoinId.textContent = 'SPECIMEN: NO COIN DETECTED';
+          compBody.textContent = reason;
+          return;
+        }
+
+        // Compile dynamic + built-in glossary regex once for all report sections
         const dynamicGlossary = {};
         if (Array.isArray(result.technicalTerms)) {
           for (const item of result.technicalTerms) {
@@ -1975,36 +2235,25 @@
             }
           }
         }
+        const formatReport = createTermFormatter(dynamicGlossary);
 
-        // Populate Obverse Report if obverse was submitted
         if (hasObverse) {
           obvGradeBadge.textContent = result.obverseGrade || 'GRADED';
-          obvBody.innerHTML = formatReportWithTechnicalTerms(
-            result.obverseReport || 'No obverse report returned.',
-            dynamicGlossary
-          );
+          obvBody.innerHTML = formatReport(result.obverseReport || 'No obverse report returned.');
           obvCard.classList.add('graded');
         }
 
-        // Populate Reverse Report if reverse was submitted
         if (hasReverse) {
           revGradeBadge.textContent = result.reverseGrade || 'GRADED';
-          revBody.innerHTML = formatReportWithTechnicalTerms(
-            result.reverseReport || 'No reverse report returned.',
-            dynamicGlossary
-          );
+          revBody.innerHTML = formatReport(result.reverseReport || 'No reverse report returned.');
           revCard.classList.add('graded');
         }
 
-        // Populate Composite Grade (full synthesis if both sides, prompt if single side)
         if (mode === 'both') {
           compGradeBadge.classList.remove('partial');
           compGradeBadge.textContent = result.compositeGrade || 'GRADED';
           compCoinId.textContent = `SPECIMEN: ${(result.coinIdentification || 'Standard Numismatic Specimen').toUpperCase()}`;
-          compBody.innerHTML = formatReportWithTechnicalTerms(
-            result.compositeReport || 'No composite report returned.',
-            dynamicGlossary
-          );
+          compBody.innerHTML = formatReport(result.compositeReport || 'No composite report returned.');
           compCard.classList.add('graded');
         } else {
           const missingSide = mode === 'obverse' ? 'reverse' : 'obverse';
