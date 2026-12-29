@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gabriel Forman — GIF to ASCII Converter</title>
-  
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Plus+Jakarta+Sans:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 
-  <!-- omggif decoder & encoder fallback -->
-  <script src="https://cdn.jsdelivr.net/npm/omggif@1.0.10/omggif.min.js"></script>
+  <!-- omggif decoder & encoder fallback (recommended: pin SRI integrity hash or self-host in production) -->
+  <script src="https://cdn.jsdelivr.net/npm/omggif@1.0.10/omggif.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
   <style>
     :root {
@@ -23,6 +23,8 @@
       --accent-glow: rgba(224, 122, 82, 0.35);
       --cursor-dot: #c25e38;
       --cursor-ring: rgba(224, 122, 82, 0.5);
+      --error-bg: #b91c1c;
+      --error-fg: #fef2f2;
       --bg-dark: #121110;
       --bg-card: #1a1918;
       --bg-card-border: rgba(232, 228, 223, 0.12);
@@ -226,7 +228,7 @@
       transition: width 0.25s ease, min-width 0.25s ease, padding 0.25s ease, opacity 0.2s ease, background-color 0.25s ease, border-color 0.25s ease;
     }
 
-    /* Back to Overview link (Matches demo.html) */
+    /* Back to Overview link */
     .nav-back-wrapper {
       display: flex;
       align-items: center;
@@ -311,28 +313,7 @@
       gap: 4px;
       align-items: center;
       flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-
-    .divider {
-      display: flex;
-      align-items: center;
-      margin: 10px 0;
-      gap: 8px;
-    }
-
-    .divider-line {
-      flex: 1;
-      height: 1px;
-      background: var(--bg-card-border);
-      transition: background-color 0.25s ease;
-    }
-
-    .divider-text {
-      font-size: 0.68rem;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
+      margin-bottom: 8px;
     }
 
     /* Drop Zone */
@@ -344,8 +325,10 @@
       cursor: pointer;
       transition: all 0.2s ease;
       background: rgba(0, 0, 0, 0.15);
+      outline: none;
     }
 
+    .dropzone:focus-visible,
     .dropzone.dragover {
       border-color: var(--accent);
       background: var(--accent-dim);
@@ -353,8 +336,9 @@
     }
 
     .dropzone-icon {
-      font-size: 1.6rem;
+      font-size: 1.1rem;
       margin-bottom: 4px;
+      color: var(--accent);
     }
 
     .dropzone-text {
@@ -911,11 +895,17 @@
       font-size: 0.82rem;
       font-weight: 600;
       pointer-events: none;
-      transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), background-color 0.2s ease;
       z-index: 1000;
       box-shadow: 0 4px 16px var(--accent-glow);
       text-align: center;
       max-width: 90vw;
+    }
+
+    .toast.error {
+      background: var(--error-bg);
+      color: var(--error-fg);
+      box-shadow: 0 4px 18px rgba(185, 28, 28, 0.5);
     }
 
     .toast.show {
@@ -1054,15 +1044,15 @@
 <body>
 
   <!-- Custom Magnetic Cursor -->
-  <div class="custom-cursor" id="cursor"></div>
-  <div class="custom-cursor-follower" id="cursor-follower"></div>
+  <div class="custom-cursor" id="cursor" aria-hidden="true"></div>
+  <div class="custom-cursor-follower" id="cursor-follower" aria-hidden="true"></div>
 
   <!-- Header -->
   <header>
     <a href="index.html" class="brand">Gabriel Forman</a>
 
-    <!-- Original Lengthened Symbol Re-Proportioned to Match demo.html -->
-    <div class="geo-accent" style="opacity: 0.65; display: flex; align-items: center; transform: translateX(-18px); filter: drop-shadow(0 0 12px rgba(194, 94, 56, 0.22));">
+    <!-- Isometric GIF-to-ASCII Schematic -->
+    <div class="geo-accent" aria-hidden="true" style="opacity: 0.65; display: flex; align-items: center; transform: translateX(-18px); filter: drop-shadow(0 0 12px rgba(194, 94, 56, 0.22));">
       <svg width="390" height="62" viewBox="0 0 408 86" fill="none" xmlns="http://www.w3.org/2000/svg" style="max-width: 44vw; height: auto;">
         <!-- Stage 1 (Left Endpoint): Isometric Cascading GIF Frame Stack -->
         <polygon points="10,28 36,14 54,24 28,38" stroke="rgba(214, 140, 104, 0.35)" stroke-width="1" fill="rgba(18, 17, 16, 0.4)" />
@@ -1072,23 +1062,19 @@
 
         <!-- Middle Section: Projection Rays & Relay Datum Gates -->
         <g stroke="rgba(224, 122, 82, 0.28)" stroke-width="1">
-          <!-- Left Span (x=54 to x=190) -->
           <line x1="54" y1="24" x2="124" y2="30" stroke-dasharray="2 3" />
           <line x1="124" y1="30" x2="190" y2="43" stroke-dasharray="2 3" />
           <line x1="54" y1="39" x2="124" y2="41" />
           <line x1="124" y1="41" x2="190" y2="43" />
           <line x1="54" y1="54" x2="124" y2="53" stroke-dasharray="2 3" />
           <line x1="124" y1="53" x2="190" y2="43" stroke-dasharray="2 3" />
-          <!-- Left Relay Datum Gate -->
           <line x1="124" y1="22" x2="124" y2="61" stroke="rgba(214, 140, 104, 0.2)" stroke-width="0.8" />
 
-          <!-- Right Span (x=210 to x=346) -->
           <line x1="210" y1="43" x2="276" y2="31" />
           <line x1="276" y1="31" x2="346" y2="20" />
           <line x1="210" y1="43" x2="346" y2="43" stroke-dasharray="2 3" />
           <line x1="210" y1="43" x2="276" y2="55" />
           <line x1="276" y1="55" x2="346" y2="66" />
-          <!-- Right Relay Datum Gate -->
           <line x1="276" y1="23" x2="276" y2="63" stroke="rgba(214, 140, 104, 0.2)" stroke-width="0.8" />
         </g>
 
@@ -1157,76 +1143,80 @@
 
   <!-- Main Container -->
   <div class="app-container">
-    
+
     <!-- Sidebar Controls -->
     <aside class="sidebar">
 
       <div class="nav-back-wrapper">
         <a href="index.html" class="nav-back">← Back to Overview</a>
       </div>
-      
-      <!-- Source Section (Part B: GIF, Video, Webcam, Sprite Sheet) -->
+
+      <!-- Source Section -->
       <section>
         <div class="section-title">1. Input Source (GIF / Video / Sprite / Cam)</div>
-        
+
         <div class="url-group">
-          <input type="url" id="urlInput" class="url-input" placeholder="Paste GIF or image URL..." spellcheck="false" />
-          <button class="btn btn-accent btn-sm" id="btnLoadUrl">Load</button>
+          <input type="url" id="urlInput" class="url-input" placeholder="Paste GIF or image URL..." spellcheck="false" aria-label="GIF or image URL" />
+          <button type="button" class="btn btn-accent btn-sm" id="btnLoadUrl">Load</button>
         </div>
 
         <div class="quick-links">
           <span style="font-size: 0.7rem; color: var(--text-muted);">Web Presets:</span>
-          <button class="btn btn-xs sample-url-btn" data-url="https://upload.wikimedia.org/wikipedia/commons/2/2c/Rotating_earth_%28large%29.gif">Globe</button>
-          <button class="btn btn-xs sample-url-btn" data-url="https://upload.wikimedia.org/wikipedia/commons/4/4a/Color_changing_gradient_rainbow.gif">Rainbow</button>
-          <button class="btn btn-xs sample-url-btn" data-url="https://upload.wikimedia.org/wikipedia/commons/d/dd/Muybridge_race_horse_animated.gif">Gallop</button>
-          <button class="btn btn-xs sample-url-btn" data-url="https://upload.wikimedia.org/wikipedia/commons/4/4b/Walking_cat.gif">Cat</button>
+          <button type="button" class="btn btn-xs sample-url-btn" data-url="https://upload.wikimedia.org/wikipedia/commons/2/2c/Rotating_earth_%28large%29.gif">Globe</button>
+          <button type="button" class="btn btn-xs sample-url-btn" data-url="https://upload.wikimedia.org/wikipedia/commons/4/4a/Color_changing_gradient_rainbow.gif">Rainbow</button>
+          <button type="button" class="btn btn-xs sample-url-btn" data-url="https://upload.wikimedia.org/wikipedia/commons/d/dd/Muybridge_race_horse_animated.gif">Gallop</button>
+          <button type="button" class="btn btn-xs sample-url-btn" data-url="https://upload.wikimedia.org/wikipedia/commons/4/4b/Walking_cat.gif">Cat</button>
         </div>
 
-        <div class="dropzone" id="dropzone">
-          <div class="dropzone-icon" style="color: var(--accent); font-size: 1.1rem; margin-bottom: 4px;">◇</div>
+        <label class="check-pill" style="margin-bottom: 10px;" title="If direct fetch is blocked by CORS, retry public URLs (without credentials or query tokens) through third-party CORS proxies">
+          <input type="checkbox" id="chkCorsProxy" /> Allow CORS Proxy Fallback (public URLs)
+        </label>
+
+        <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Drop or click to browse local GIF, video, or image files">
+          <div class="dropzone-icon" aria-hidden="true">◇</div>
           <div class="dropzone-text">Drop GIF, MP4/WebM Video, or Sprite Sheet</div>
-          <div class="dropzone-sub">or click to browse local media files</div>
-          <input type="file" id="fileInput" accept="image/gif,video/mp4,video/webm,video/quicktime,image/png,image/jpeg,image/webp" />
+          <div class="dropzone-sub">or click / press Enter to browse local media files</div>
+          <input type="file" id="fileInput" accept="image/gif,video/mp4,video/webm,video/quicktime,image/png,image/jpeg,image/webp,image/bmp" />
         </div>
 
         <!-- Webcam & Sprite Sheet Slicer Row -->
         <div style="display: flex; gap: 6px; align-items: center; justify-content: space-between; margin-top: 8px; flex-wrap: wrap;">
-          <button class="btn btn-sm" id="btnWebcamToggle" style="flex: 1;">Live Webcam</button>
-          <button class="btn btn-sm btn-accent" id="btnWebcamRecord" style="display: none; flex: 1;">Capture 2s Loop</button>
+          <button type="button" class="btn btn-sm" id="btnWebcamToggle" style="flex: 1;">Live Webcam</button>
+          <button type="button" class="btn btn-sm btn-accent" id="btnWebcamRecord" style="display: none; flex: 1;">Capture 2s Loop</button>
           <div style="display: flex; align-items: center; gap: 4px; background: rgba(0,0,0,0.25); border: 1px solid var(--bg-card-border); padding: 3px 6px; border-radius: 4px;" title="Slice static PNG/JPG Sprite Sheets into Cols × Rows frames">
             <span style="font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase;">Sprite:</span>
-            <input type="number" id="spriteCols" class="num-input-mini" value="1" min="1" max="16" title="Columns" />
+            <input type="number" id="spriteCols" class="num-input-mini" value="1" min="1" max="16" title="Columns" aria-label="Sprite columns" />
             <span style="font-size: 0.68rem; color: var(--text-muted);">×</span>
-            <input type="number" id="spriteRows" class="num-input-mini" value="1" min="1" max="16" title="Rows" />
+            <input type="number" id="spriteRows" class="num-input-mini" value="1" min="1" max="16" title="Rows" aria-label="Sprite rows" />
           </div>
         </div>
 
         <div style="margin-top: 8px;">
           <span style="font-size: 0.7rem; color: var(--text-muted);">Built-in offline demos:</span>
           <div class="demo-grid">
-            <button class="btn btn-sm" id="btnSampleHeart">Heart</button>
-            <button class="btn btn-sm" id="btnSampleCube">3D Cube</button>
-            <button class="btn btn-sm" id="btnSampleOrb">Orb</button>
+            <button type="button" class="btn btn-sm" id="btnSampleHeart">Heart</button>
+            <button type="button" class="btn btn-sm" id="btnSampleCube">3D Cube</button>
+            <button type="button" class="btn btn-sm" id="btnSampleOrb">Orb</button>
           </div>
         </div>
       </section>
 
-      <!-- Algorithm Settings (Part A + Frame Deduplication) -->
+      <!-- Algorithm Settings -->
       <section>
         <div class="section-title">2. Quantization &amp; Pre-Processing</div>
         <div class="card">
-          
+
           <div class="control-row" style="margin-bottom: 4px;">
             <span class="control-label">Scale (<code>size</code>)</span>
             <span class="control-value" id="sizeValue">0.25</span>
           </div>
-          <input type="range" id="sizeInput" min="0.05" max="0.80" step="0.01" value="0.25" />
+          <input type="range" id="sizeInput" min="0.05" max="0.80" step="0.01" value="0.25" aria-label="Output scale" />
 
           <div style="margin-top: 10px;">
             <div class="control-row" style="margin-bottom: 5px;">
               <span class="control-label">Character Ramp</span>
             </div>
-            <select id="charTypeSelect">
+            <select id="charTypeSelect" aria-label="Character ramp">
               <option value="0" selected>Type 0: Standard (@%#*+=-:. )</option>
               <option value="1">Type 1: Full 70-Char Detailed</option>
               <option value="2">Type 2: Unicode Braille (⣿⣷⣯⣟...)</option>
@@ -1234,14 +1224,14 @@
               <option value="4">Type 4: Binary Matrix (01:. )</option>
               <option value="custom">Custom User String...</option>
             </select>
-            <input type="text" id="customCharInput" class="url-input" placeholder="Type custom ramp (dark -> light), e.g. @#+=. " style="display: none; width: 100%; margin-top: 6px;" value="@#*+=-:. " />
+            <input type="text" id="customCharInput" class="url-input" placeholder="Type custom ramp (dark -> light), e.g. @#+=. " style="display: none; width: 100%; margin-top: 6px;" value="@#*+=-:. " aria-label="Custom character ramp" />
           </div>
 
           <div style="margin-top: 10px;">
             <div class="control-row" style="margin-bottom: 5px;">
               <span class="control-label">Kernel / Dithering</span>
             </div>
-            <select id="ditherSelect">
+            <select id="ditherSelect" aria-label="Dithering kernel">
               <option value="none" selected>Direct Perceptual Luminance</option>
               <option value="floyd">Floyd-Steinberg Error Diffusion</option>
               <option value="bayer">Bayer 4×4 Ordered Matrix</option>
@@ -1256,18 +1246,18 @@
                 <span class="control-label">Brightness</span>
                 <span class="control-value" id="brightnessValue">0</span>
               </div>
-              <input type="range" id="brightnessInput" min="-80" max="80" step="2" value="0" />
+              <input type="range" id="brightnessInput" min="-80" max="80" step="2" value="0" aria-label="Brightness" />
             </div>
             <div>
               <div class="control-row" style="margin-bottom: 2px; font-size: 0.74rem;">
                 <span class="control-label">Contrast</span>
                 <span class="control-value" id="contrastValue">0</span>
               </div>
-              <input type="range" id="contrastInput" min="-80" max="80" step="2" value="0" />
+              <input type="range" id="contrastInput" min="-80" max="80" step="2" value="0" aria-label="Contrast" />
             </div>
           </div>
 
-          <!-- Part A Toggles + Deduplication Mode -->
+          <!-- Toggles + Deduplication Mode -->
           <div class="sub-grid-2" style="margin-top: 10px;">
             <label class="check-pill" title="Reverse character ramp order">
               <input type="checkbox" id="chkInvert" /> Invert Ramp
@@ -1281,7 +1271,7 @@
           </div>
 
           <div style="margin-top: 12px; display: flex; justify-content: flex-end;">
-            <button class="btn btn-sm" id="btnResetSettings" style="width: 100%;">Reset Settings</button>
+            <button type="button" class="btn btn-sm" id="btnResetSettings" style="width: 100%;">Reset Settings</button>
           </div>
         </div>
       </section>
@@ -1290,18 +1280,18 @@
       <section>
         <div class="section-title">3. Viewport &amp; Color Theme</div>
         <div class="card">
-          
+
           <div class="control-row">
             <span class="control-label" style="white-space: nowrap;">Render Mode</span>
             <div style="display: flex; gap: 6px; flex-wrap: nowrap;">
-              <button class="btn btn-sm btn-accent" id="btnColorMode">Color Spans</button>
-              <button class="btn btn-sm" id="btnMonoMode">Monochrome</button>
+              <button type="button" class="btn btn-sm btn-accent" id="btnColorMode">Color Spans</button>
+              <button type="button" class="btn btn-sm" id="btnMonoMode">Monochrome</button>
             </div>
           </div>
 
           <div class="control-row">
             <span class="control-label">Color Theme</span>
-            <select id="themeSelect" style="width: 140px;">
+            <select id="themeSelect" style="width: 140px;" aria-label="Color theme">
               <option value="theme-cyber">Cyberpunk Blue</option>
               <option value="theme-matrix">Matrix Green</option>
               <option value="theme-amber">Amber CRT</option>
@@ -1314,29 +1304,29 @@
             <span class="control-label">Font Size</span>
             <span class="control-value" id="fontSizeValue">11px</span>
           </div>
-          <input type="range" id="fontSizeInput" min="4" max="22" step="1" value="11" />
+          <input type="range" id="fontSizeInput" min="4" max="22" step="1" value="11" aria-label="Font size" />
 
           <div class="control-row" style="margin-top: 10px;">
             <span class="control-label">Line Height (Aspect Ratio)</span>
             <span class="control-value" id="lineHeightValue">6px</span>
           </div>
-          <input type="range" id="lineHeightInput" min="3" max="16" step="1" value="6" />
+          <input type="range" id="lineHeightInput" min="3" max="16" step="1" value="6" aria-label="Line height" />
 
         </div>
       </section>
 
-      <!-- Export & Embed Tools (Part C) -->
+      <!-- Export & Embed Tools -->
       <section>
         <div class="section-title">4. Export &amp; Embedding</div>
         <div style="display: flex; gap: 7px; flex-direction: column;">
-          <button class="btn btn-accent" id="btnSidebarEmbed">Get Embed Code (iframe)</button>
+          <button type="button" class="btn btn-accent" id="btnSidebarEmbed">Get Embed Code (iframe)</button>
           <div class="sub-grid-2" style="margin-top: 0;">
-            <button class="btn btn-sm" id="btnDownloadGif" title="Render ASCII animation back into an actual .gif file">Export .GIF</button>
-            <button class="btn btn-sm" id="btnDownloadAnsi" title="Export self-playing Bash/ANSI terminal script">Export CLI (.sh)</button>
+            <button type="button" class="btn btn-sm" id="btnDownloadGif" title="Render ASCII animation back into an actual .gif file">Export .GIF</button>
+            <button type="button" class="btn btn-sm" id="btnDownloadAnsi" title="Export self-playing Bash/ANSI terminal script">Export CLI (.sh)</button>
           </div>
           <div class="sub-grid-2" style="margin-top: 0;">
-            <button class="btn btn-sm" id="btnCopyFrame">Copy Frame</button>
-            <button class="btn btn-sm" id="btnDownloadText">Export .TXT</button>
+            <button type="button" class="btn btn-sm" id="btnCopyFrame">Copy Frame</button>
+            <button type="button" class="btn btn-sm" id="btnDownloadText">Export .TXT</button>
           </div>
         </div>
       </section>
@@ -1344,13 +1334,13 @@
     </aside>
 
     <!-- Sidebar Edge Toggle Button -->
-    <button class="sidebar-toggle-btn" id="btnToggleSidebar" title="Collapse Sidebar">&lt;</button>
+    <button type="button" class="sidebar-toggle-btn" id="btnToggleSidebar" title="Collapse Sidebar" aria-label="Collapse Sidebar">&lt;</button>
 
     <!-- Main Viewport Stage -->
     <main class="viewport-stage">
-      
+
       <!-- Architectural Wave Decal from index.html -->
-      <svg class="bg-decal" viewBox="0 0 1440 700" preserveAspectRatio="none">
+      <svg class="bg-decal" aria-hidden="true" viewBox="0 0 1440 700" preserveAspectRatio="none">
         <path fill="none" stroke="rgba(224,122,82,0.28)" stroke-width="1.5" d="M0,320 C360,120 720,520 1080,220 C1260,70 1380,260 1440,320" />
         <path fill="none" stroke="rgba(214,140,104,0.18)" stroke-width="1.2" d="M0,370 C360,170 720,570 1080,270 C1260,120 1380,310 1440,370" />
         <path fill="none" stroke="rgba(194,94,56,0.12)" stroke-width="1" d="M0,420 C360,220 720,620 1080,320 C1260,170 1380,360 1440,420" />
@@ -1358,30 +1348,30 @@
 
       <!-- Toolbar with Playback controls + Boomerang Mode -->
       <div class="viewport-toolbar">
-        
+
         <div class="player-controls">
-          <button class="btn btn-sm" id="btnPrevFrame" title="Previous Frame (Left Arrow)">Prev</button>
-          <button class="btn btn-sm btn-accent" id="btnPlayPause" title="Play / Pause (Spacebar)">⏸ Pause</button>
-          <button class="btn btn-sm" id="btnNextFrame" title="Next Frame (Right Arrow)">Next</button>
-          <button class="btn btn-sm" id="btnBoomerang" title="Toggle Ping-Pong / Boomerang Loop Mode">⇄ Boomerang</button>
+          <button type="button" class="btn btn-sm" id="btnPrevFrame" title="Previous Frame (Left Arrow)">Prev</button>
+          <button type="button" class="btn btn-sm btn-accent" id="btnPlayPause" title="Play / Pause (Spacebar)">⏸ Pause</button>
+          <button type="button" class="btn btn-sm" id="btnNextFrame" title="Next Frame (Right Arrow)">Next</button>
+          <button type="button" class="btn btn-sm" id="btnBoomerang" title="Toggle Ping-Pong / Boomerang Loop Mode">⇄ Boomerang</button>
         </div>
 
         <div class="timeline-container">
-          <input type="range" id="scrubber" class="timeline-slider" min="0" max="0" value="0" />
+          <input type="range" id="scrubber" class="timeline-slider" min="0" max="0" value="0" aria-label="Animation timeline" />
           <span class="frame-badge" id="frameDisplay">Frame 0 / 0</span>
         </div>
 
         <div class="toolbar-actions">
           <span style="font-size: 0.74rem; color: var(--text-muted);">Speed:</span>
-          <select id="speedSelect" style="width: 74px; padding: 3px 6px; font-size: 0.74rem;">
+          <select id="speedSelect" style="width: 74px; padding: 3px 6px; font-size: 0.74rem;" aria-label="Playback speed">
             <option value="0.25">0.25x</option>
             <option value="0.5">0.5x</option>
             <option value="1" selected>1.0x</option>
             <option value="1.5">1.5x</option>
             <option value="2">2.0x</option>
           </select>
-          <button class="btn btn-sm" id="btnFullscreen" title="Toggle Fullscreen">Fullscreen</button>
-          <button class="btn btn-glow btn-sm" id="btnHeaderEmbed">Get Embed Code</button>
+          <button type="button" class="btn btn-sm" id="btnFullscreen" title="Toggle Fullscreen">Fullscreen</button>
+          <button type="button" class="btn btn-glow btn-sm" id="btnHeaderEmbed">Get Embed Code</button>
         </div>
 
       </div>
@@ -1401,7 +1391,7 @@
       </div>
 
       <!-- Loading / Conversion Progress Overlay -->
-      <div class="progress-overlay" id="progressOverlay">
+      <div class="progress-overlay" id="progressOverlay" aria-live="polite">
         <div class="progress-card">
           <h3 style="font-size: 1rem; margin-bottom: 6px;" id="progressTitle">Processing Media</h3>
           <p style="font-size: 0.78rem; color: var(--text-muted);" id="progressSub">Running Victor Ribeiro's imgToAscii algorithm across frames...</p>
@@ -1419,27 +1409,27 @@
   <!-- Footer Attribution -->
   <footer>
     <div class="attribution">
-      Powered by <a href="https://github.com/victorqribeiro/imgtoascii" target="_blank" rel="noopener">victorqribeiro/imgToAscii</a>
+      Powered by <a href="https://github.com/victorqribeiro/imgtoascii" target="_blank" rel="noopener noreferrer">victorqribeiro/imgToAscii</a>
     </div>
   </footer>
 
   <!-- Embed Modal -->
-  <div class="modal-overlay" id="embedModal">
+  <div class="modal-overlay" id="embedModal" role="dialog" aria-modal="true" aria-labelledby="embedModalTitle">
     <div class="modal-container">
       <div class="modal-header">
-        <h2 style="font-family: var(--font-serif); font-weight: 400; font-size: 1.35rem;">Embed ASCII Animation</h2>
-        <button class="modal-close" id="btnCloseModal">&times;</button>
+        <h2 id="embedModalTitle" style="font-family: var(--font-serif); font-weight: 400; font-size: 1.35rem;">Embed ASCII Animation</h2>
+        <button type="button" class="modal-close" id="btnCloseModal" aria-label="Close embed dialog">&times;</button>
       </div>
       <div class="modal-body">
-        
+
         <div class="embed-controls-bar">
           <div class="embed-tabs">
-            <button class="tab-btn active" id="tabIframe">Standalone &lt;iframe&gt;</button>
-            <button class="tab-btn" id="tabInline">HTML + Script Snippet</button>
+            <button type="button" class="tab-btn active" id="tabIframe">Standalone &lt;iframe&gt;</button>
+            <button type="button" class="tab-btn" id="tabInline">HTML + Script Snippet</button>
           </div>
           <div style="display: flex; align-items: center; gap: 6px;">
             <span style="font-size: 0.74rem; color: var(--text-muted);">Compression:</span>
-            <select id="compressionSelect" style="width: auto; font-size: 0.74rem; padding: 4px 8px;">
+            <select id="compressionSelect" style="width: auto; font-size: 0.74rem; padding: 4px 8px;" aria-label="Embed compression format">
               <option value="deflate" selected>Deflate + Delta + RLE (Smallest Tokens)</option>
               <option value="rle">Delta + RLE JSON (Inspectable Text)</option>
             </select>
@@ -1456,40 +1446,88 @@
           Copy and paste this self-contained <code>&lt;iframe&gt;</code> into any website. It runs completely client-side without external dependencies.
         </div>
 
-        <textarea class="code-box" id="embedCodeText" readonly></textarea>
+        <textarea class="code-box" id="embedCodeText" readonly aria-label="Generated embed code"></textarea>
 
         <div style="font-size: 0.76rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--accent);">
           Live Embed Preview
         </div>
         <div class="embed-preview-wrapper" id="embedPreviewWrapper">
-          <iframe id="embedPreviewIframe" sandbox="allow-scripts"></iframe>
+          <iframe id="embedPreviewIframe" sandbox="allow-scripts" title="Live ASCII embed preview"></iframe>
         </div>
 
       </div>
       <div class="modal-footer">
-        <button class="btn btn-sm" id="btnDownloadHtml">Download Standalone .html</button>
-        <button class="btn btn-accent btn-sm" id="btnCopyEmbedCode">Copy Embed Code</button>
+        <button type="button" class="btn btn-sm" id="btnDownloadHtml">Download Standalone .html</button>
+        <button type="button" class="btn btn-accent btn-sm" id="btnCopyEmbedCode">Copy Embed Code</button>
       </div>
     </div>
   </div>
 
   <!-- Toast Notification -->
-  <div class="toast" id="toast">Notification</div>
+  <div class="toast" id="toast" role="status" aria-live="polite">Notification</div>
 
   <!-- ========================================================================= -->
-  <!-- UPGRADED imgToAscii: DIRECT CANVAS, REAL-TIME SLIDERS, DITHER & SOBEL     -->
+  <!-- HARDENED & OPTIMIZED ImgToAscii ENGINE (SCRATCH CANVAS + RGB STORAGE)     -->
   <!-- ========================================================================= -->
   <script>
     /*
     Based on Victor Ribeiro's imgToAscii (https://github.com/victorqribeiro/imgToAscii)
-    Extended with synchronous HTMLCanvasElement ingestion for 60fps real-time slider updates,
-    Alpha Transparency, Luminance Inversion, Brightness/Contrast, Dithering & Sobel Edges.
+    Refactored with a single reusable scratch canvas, compact RGB output (no retained
+    canvas/ImageData per frame), BMP/control-char sanitization, conditional dithering
+    buffer allocation, and squared-magnitude Sobel edge detection.
     */
-    class imgToAscii {
-      constructor(image, size, charType, options = {}) {
-        this.size = (size <= 0 || size > 1 ? 1 : size) || 1;
-        this.charType = charType ?? 0;
-        this.options = Object.assign({
+    const ImgToAscii = (() => {
+      const ALPHABETS = {
+        0: ["@", "%", "#", "*", "+", "=", "-", ":", ".", " "],
+        1: ["@", "@", "B", "%", "8", "&", "W", "M", "#", "*", "o", "a", "h", "k", "b", "d", "p", "q", "w", "m", "Z", "O",
+            "0", "Q", "L", "C", "J", "U", "Y", "X", "z", "c", "v", "u", "n", "x", "r", "j", "f", "t", "/", "\\", "|", "(",
+            ")", "1", "{", "}", "[", "]", "?", "-", "_", "+", "~", "<", ">", "i", "!", "l", "I", ";", ":", ",", "\"", "^",
+            "`", "@", ".", " "],
+        2: ["⣿", "⣷", "⣯", "⣟", "⡿", "⢿", "⣻", "⣽", "⣾", "⣶", "⣦", "⣤", "⣄", "⣀", "⡀", "\u2800"],
+        3: ["█", "▓", "▒", "░", " "],
+        4: ["0", "1", ":", ".", " "]
+      };
+
+      const BAYER4 = [
+        [ 0,  8,  2, 10],
+        [12,  4, 14,  6],
+        [ 3, 11,  1,  9],
+        [15,  7, 13,  5]
+      ];
+
+      const scratchCanvas = document.createElement('canvas');
+      const scratchCtx = scratchCanvas.getContext('2d', { willReadFrequently: true });
+
+      function sanitizeRamp(rawInput, charType, invert) {
+        let ramp;
+        if (charType === 'custom') {
+          ramp = [];
+          for (const ch of Array.from(rawInput || '')) {
+            const cp = ch.codePointAt(0);
+            // Keep printable BMP characters only (prevents ANSI/control injection and UTF-16 surrogate drift)
+            if (cp === undefined || cp > 0xFFFF) continue;
+            if (cp < 0x20 || (cp >= 0x7F && cp <= 0x9F)) continue;
+            ramp.push((ch === "'" || ch === "`" || ch === "$") ? "@" : ch);
+          }
+          if (ramp.length < 2) ramp = ALPHABETS[0].slice();
+        } else {
+          const base = ALPHABETS[charType] || ALPHABETS[0];
+          ramp = base.map(ch => (ch === "'" || ch === "`" || ch === "$") ? "@" : ch);
+        }
+        return invert ? ramp.reverse() : ramp;
+      }
+
+      function escapeHtmlGlyph(ch) {
+        if (ch === ' ') return '&nbsp;';
+        if (ch === '<') return '&lt;';
+        if (ch === '>') return '&gt;';
+        if (ch === '&') return '&amp;';
+        return ch;
+      }
+
+      function convertElement(srcEl, srcW, srcH, size, charType, options = {}) {
+        const clampedSize = (size > 0 && size <= 1) ? size : 1;
+        const opts = Object.assign({
           invert: false,
           transparentSpace: true,
           brightness: 0,
@@ -1498,197 +1536,192 @@
           customChars: '@#*+=-:. '
         }, options);
 
-        this.alphabet = {
-          0: ["@", "%", "#", "*", "+", "=", "-", ":", ".", " "],
-          1: ["@", "@", "B", "%", "8", "&", "W", "M", "#", "*", "o", "a", "h", "k", "b", "d", "p", "q", "w", "m", "Z", "O",
-              "0", "Q", "L", "C", "J", "U", "Y", "X", "z", "c", "v", "u", "n", "x", "r", "j", "f", "t", "/", "\\", "|", "(",
-              ")", "1", "{", "}", "[", "]", "?", "-", "_", "+", "~", "<", ">", "i", "!", "l", "I", ";", ":", ",", "\"", "^",
-              "`", "@", ".", " "],
-          2: ["⣿", "⣷", "⣯", "⣟", "⡿", "⢿", "⣻", "⣽", "⣾", "⣶", "⣦", "⣤", "⣄", "⣀", "⡀", "\u2800"],
-          3: ["█", "▓", "▒", "░", " "],
-          4: ["0", "1", ":", ".", " "]
-        };
+        const W = Math.max(1, Math.floor(srcW * clampedSize));
+        const H = Math.max(1, Math.floor(srcH * clampedSize));
 
-        let rawRamp = this.charType === 'custom'
-          ? Array.from(this.options.customChars || '@#*+=-:. ')
-          : (this.alphabet[this.charType] || this.alphabet[0]);
-        if (rawRamp.length < 2) rawRamp = this.alphabet[0];
+        if (scratchCanvas.width !== W || scratchCanvas.height !== H) {
+          scratchCanvas.width = W;
+          scratchCanvas.height = H;
+        }
+        scratchCtx.imageSmoothingEnabled = false;
+        scratchCtx.clearRect(0, 0, W, H);
+        scratchCtx.drawImage(srcEl, 0, 0, W, H);
 
-        this.activeRamp = rawRamp.map(ch => (ch === "'" || ch === "`" || ch === "$") ? "@" : ch);
-        if (this.options.invert) {
-          this.activeRamp = [...this.activeRamp].reverse();
+        const data = scratchCtx.getImageData(0, 0, W, H).data;
+        const numCells = W * H;
+        const rgb = new Uint8Array(numCells * 3);
+        const lumBuf = new Float32Array(numCells);
+        const alphaBuf = new Uint8Array(numCells);
+
+        const bOffset = (opts.brightness || 0) * 2.55;
+        const cVal = (opts.contrast || 0) * 2.55;
+        const cFactor = (259 * (cVal + 255)) / (255 * (259 - cVal));
+
+        for (let i = 0, cell = 0, rgbIdx = 0; i < data.length; i += 4, cell++, rgbIdx += 3) {
+          const a = data[i + 3];
+          alphaBuf[cell] = a;
+
+          if (opts.transparentSpace && a < 128) {
+            rgb[rgbIdx] = 0;
+            rgb[rgbIdx + 1] = 0;
+            rgb[rgbIdx + 2] = 0;
+            lumBuf[cell] = 255;
+            continue;
+          }
+
+          let r = cFactor * (data[i] - 128) + 128 + bOffset;
+          let g = cFactor * (data[i + 1] - 128) + 128 + bOffset;
+          let b = cFactor * (data[i + 2] - 128) + 128 + bOffset;
+
+          r = r < 0 ? 0 : (r > 255 ? 255 : r);
+          g = g < 0 ? 0 : (g > 255 ? 255 : g);
+          b = b < 0 ? 0 : (b > 255 ? 255 : b);
+
+          rgb[rgbIdx] = r;
+          rgb[rgbIdx + 1] = g;
+          rgb[rgbIdx + 2] = b;
+          lumBuf[cell] = (r * 0.2126) + (g * 0.7152) + (b * 0.0722);
         }
 
-        this.string = "";
-        this.stringColor = "";
-        this.imageSrc = image;
+        const alphaSet = sanitizeRamp(opts.customChars, charType, opts.invert);
+        const N = alphaSet.length;
+        const grayStep = 255 / N;
+        const ditherMode = opts.dither;
 
-        const processSource = (srcEl, srcW, srcH) => {
-          const W = Math.max(1, Math.floor(srcW * this.size));
-          const H = Math.max(1, Math.floor(srcH * this.size));
-          this.canvas = document.createElement('canvas');
-          this.canvas.width = W;
-          this.canvas.height = H;
-          this.context = this.canvas.getContext('2d', { willReadFrequently: true });
-
-          this.context.imageSmoothingEnabled = false;
-          this.context.drawImage(srcEl, 0, 0, W, H);
-          this.imageData = this.context.getImageData(0, 0, W, H);
-
-          const data = this.imageData.data;
-          const numCells = W * H;
-          const lumBuf = new Float32Array(numCells);
-          const alphaBuf = new Uint8Array(numCells);
-
-          const bOffset = (this.options.brightness || 0) * 2.55;
-          const cVal = (this.options.contrast || 0) * 2.55;
-          const cFactor = (259 * (cVal + 255)) / (255 * (259 - cVal));
-
-          for (let i = 0, cell = 0; i < data.length; i += 4, cell++) {
-            const a = data[i + 3];
-            alphaBuf[cell] = a;
-
-            if (this.options.transparentSpace && a < 128) {
-              data[i] = 0; data[i + 1] = 0; data[i + 2] = 0;
-              lumBuf[cell] = 255;
-              continue;
+        // Only allocate a separate working copy when dithering mutates luminance
+        let workLum = lumBuf;
+        if (ditherMode === 'bayer') {
+          workLum = new Float32Array(lumBuf);
+          for (let y = 0; y < H; y++) {
+            const bayerRow = BAYER4[y & 3];
+            const rowOff = y * W;
+            for (let x = 0; x < W; x++) {
+              const idx = rowOff + x;
+              const threshold = (bayerRow[x & 3] / 16 - 0.5) * grayStep;
+              const v = workLum[idx] + threshold;
+              workLum[idx] = v < 0 ? 0 : (v > 255 ? 255 : v);
             }
-
-            let r = cFactor * (data[i] - 128) + 128 + bOffset;
-            let g = cFactor * (data[i + 1] - 128) + 128 + bOffset;
-            let b = cFactor * (data[i + 2] - 128) + 128 + bOffset;
-
-            r = r < 0 ? 0 : (r > 255 ? 255 : r);
-            g = g < 0 ? 0 : (g > 255 ? 255 : g);
-            b = b < 0 ? 0 : (b > 255 ? 255 : b);
-
-            data[i] = r; data[i + 1] = g; data[i + 2] = b;
-            lumBuf[cell] = (r * 0.2126) + (g * 0.7152) + (b * 0.0722);
           }
-
-          const alphaSet = this.activeRamp;
-          const N = alphaSet.length;
-          const grayStep = 255 / N;
-          const ditherMode = this.options.dither;
-
-          const workLum = new Float32Array(lumBuf);
-          if (ditherMode === 'bayer') {
-            const bayer4 = [
-              [ 0,  8,  2, 10],
-              [12,  4, 14,  6],
-              [ 3, 11,  1,  9],
-              [15,  7, 13,  5]
-            ];
-            for (let y = 0; y < H; y++) {
-              for (let x = 0; x < W; x++) {
-                const idx = y * W + x;
-                const threshold = (bayer4[y & 3][x & 3] / 16 - 0.5) * grayStep;
-                workLum[idx] = Math.max(0, Math.min(255, workLum[idx] + threshold));
-              }
-            }
-          } else if (ditherMode === 'floyd') {
-            for (let y = 0; y < H; y++) {
-              for (let x = 0; x < W; x++) {
-                const idx = y * W + x;
-                const oldVal = Math.max(0, Math.min(255, workLum[idx]));
-                const qIdx = Math.min(N - 1, Math.floor(oldVal / grayStep));
-                const newVal = (qIdx + 0.5) * grayStep;
-                workLum[idx] = newVal;
-                const err = oldVal - newVal;
-                if (x + 1 < W) workLum[idx + 1] += err * (7 / 16);
-                if (y + 1 < H) {
-                  if (x - 1 >= 0) workLum[idx + W - 1] += err * (3 / 16);
-                  workLum[idx + W] += err * (5 / 16);
-                  if (x + 1 < W) workLum[idx + W + 1] += err * (1 / 16);
-                }
+        } else if (ditherMode === 'floyd') {
+          workLum = new Float32Array(lumBuf);
+          for (let y = 0; y < H; y++) {
+            const rowOff = y * W;
+            for (let x = 0; x < W; x++) {
+              const idx = rowOff + x;
+              let oldVal = workLum[idx];
+              if (oldVal < 0) oldVal = 0;
+              else if (oldVal > 255) oldVal = 255;
+              const qIdx = Math.min(N - 1, Math.floor(oldVal / grayStep));
+              const newVal = (qIdx + 0.5) * grayStep;
+              workLum[idx] = newVal;
+              const err = oldVal - newVal;
+              if (x + 1 < W) workLum[idx + 1] += err * (7 / 16);
+              if (y + 1 < H) {
+                if (x - 1 >= 0) workLum[idx + W - 1] += err * (3 / 16);
+                workLum[idx + W] += err * (5 / 16);
+                if (x + 1 < W) workLum[idx + W + 1] += err * (1 / 16);
               }
             }
           }
+        }
 
+        const textParts = new Array(H);
+        const htmlParts = [];
+        const blank = (charType === 2 || charType === '2') ? "\u2800" : " ";
+        const isSobel = ditherMode === 'sobel';
+
+        for (let y = 0; y < H; y++) {
+          const rowOff = y * W;
+          const rowChars = new Array(W);
           let currentColor = "";
           let currentRun = "";
-          const blank = (this.charType === 2 || this.charType === '2') ? "\u2800" : " ";
 
-          for (let y = 0; y < H; y++) {
-            for (let x = 0; x < W; x++) {
-              const cell = y * W + x;
-              const pIdx = cell * 4;
-              let char = blank;
+          for (let x = 0; x < W; x++) {
+            const cell = rowOff + x;
+            const rgbIdx = cell * 3;
+            let ch = blank;
 
-              if (this.options.transparentSpace && alphaBuf[cell] < 128) {
-                char = blank;
-              } else {
-                let edgeOverride = null;
-                if (ditherMode === 'sobel' && y > 0 && y < H - 1 && x > 0 && x < W - 1) {
-                  const gx =
-                    -lumBuf[(y - 1) * W + (x - 1)] + lumBuf[(y - 1) * W + (x + 1)] +
-                    -2 * lumBuf[y * W + (x - 1)]   + 2 * lumBuf[y * W + (x + 1)] +
-                    -lumBuf[(y + 1) * W + (x - 1)] + lumBuf[(y + 1) * W + (x + 1)];
-                  const gy =
-                    -lumBuf[(y - 1) * W + (x - 1)] - 2 * lumBuf[(y - 1) * W + x] - lumBuf[(y - 1) * W + (x + 1)] +
-                     lumBuf[(y + 1) * W + (x - 1)] + 2 * lumBuf[(y + 1) * W + x] + lumBuf[(y + 1) * W + (x + 1)];
-                  if (Math.hypot(gx, gy) > 120) {
-                    const angle = (Math.atan2(gy, gx) * 180 / Math.PI + 180) % 180;
-                    if (angle >= 22.5 && angle < 67.5) edgeOverride = '/';
-                    else if (angle >= 67.5 && angle < 112.5) edgeOverride = '-';
-                    else if (angle >= 112.5 && angle < 157.5) edgeOverride = '\\';
-                    else edgeOverride = '|';
-                  }
-                }
-
-                if (edgeOverride) {
-                  char = edgeOverride;
-                } else {
-                  const qIdx = Math.min(N - 1, Math.max(0, Math.floor(workLum[cell] / grayStep)));
-                  char = alphaSet[qIdx];
+            if (!(opts.transparentSpace && alphaBuf[cell] < 128)) {
+              let edgeOverride = null;
+              if (isSobel && y > 0 && y < H - 1 && x > 0 && x < W - 1) {
+                const top = rowOff - W;
+                const bot = rowOff + W;
+                const gx =
+                  -lumBuf[top + x - 1] + lumBuf[top + x + 1] +
+                  -2 * lumBuf[rowOff + x - 1] + 2 * lumBuf[rowOff + x + 1] +
+                  -lumBuf[bot + x - 1] + lumBuf[bot + x + 1];
+                const gy =
+                  -lumBuf[top + x - 1] - 2 * lumBuf[top + x] - lumBuf[top + x + 1] +
+                   lumBuf[bot + x - 1] + 2 * lumBuf[bot + x] + lumBuf[bot + x + 1];
+                // Squared threshold (120^2 = 14400) avoids Math.hypot sqrt on non-edges
+                if ((gx * gx + gy * gy) > 14400) {
+                  const angle = (Math.atan2(gy, gx) * 180 / Math.PI + 180) % 180;
+                  if (angle >= 22.5 && angle < 67.5) edgeOverride = '/';
+                  else if (angle >= 67.5 && angle < 112.5) edgeOverride = '-';
+                  else if (angle >= 112.5 && angle < 157.5) edgeOverride = '\\';
+                  else edgeOverride = '|';
                 }
               }
 
-              this.string += char;
-
-              const r = data[pIdx], g = data[pIdx + 1], b = data[pIdx + 2];
-              const hex3 = "#" + (r >> 4).toString(16) + (g >> 4).toString(16) + (b >> 4).toString(16);
-              const disp = char === " " ? "&nbsp;" : (char === "<" ? "&lt;" : (char === ">" ? "&gt;" : (char === "&" ? "&amp;" : char)));
-
-              if (hex3 === currentColor) {
-                currentRun += disp;
+              if (edgeOverride) {
+                ch = edgeOverride;
               } else {
-                if (currentRun) {
-                  this.stringColor += `<span style="color:${currentColor}">${currentRun}</span>`;
-                }
-                currentColor = hex3;
-                currentRun = disp;
+                const qIdx = Math.min(N - 1, Math.max(0, Math.floor(workLum[cell] / grayStep)));
+                ch = alphaSet[qIdx];
               }
             }
 
-            if (currentRun) {
-              this.stringColor += `<span style="color:${currentColor}">${currentRun}</span>`;
-              currentRun = "";
-              currentColor = "";
+            rowChars[x] = ch;
+
+            const hex3 = "#" +
+              (rgb[rgbIdx] >> 4).toString(16) +
+              (rgb[rgbIdx + 1] >> 4).toString(16) +
+              (rgb[rgbIdx + 2] >> 4).toString(16);
+            const disp = escapeHtmlGlyph(ch);
+
+            if (hex3 === currentColor) {
+              currentRun += disp;
+            } else {
+              if (currentRun) {
+                htmlParts.push('<span style="color:', currentColor, '">', currentRun, '</span>');
+              }
+              currentColor = hex3;
+              currentRun = disp;
             }
-            this.string += "\n";
-            this.stringColor += "<br>";
           }
-        };
 
-        // Fast synchronous path when passed an HTMLCanvasElement directly
-        if (typeof this.imageSrc !== 'string') {
-          processSource(this.imageSrc, this.imageSrc.width, this.imageSrc.height);
-          this.loadImage = Promise.resolve();
-        } else {
-          this.loadImage = new Promise((resolve, reject) => {
-            this.image = new Image();
-            this.image.crossOrigin = "anonymous";
-            this.image.src = this.imageSrc;
-            this.image.onload = () => {
-              processSource(this.image, this.image.width, this.image.height);
-              resolve();
-            };
-            this.image.onerror = reject;
-          }).catch(e => console.error(e));
+          if (currentRun) {
+            htmlParts.push('<span style="color:', currentColor, '">', currentRun, '</span>');
+          }
+          textParts[y] = rowChars.join('');
+          htmlParts.push('<br>');
         }
+
+        return {
+          width: W,
+          height: H,
+          rgb,
+          text: textParts.join('\n') + '\n',
+          html: htmlParts.join(''),
+          colorNode: null
+        };
       }
-    }
+
+      return {
+        convertCanvas(canvas, size, charType, options) {
+          return convertElement(canvas, canvas.width, canvas.height, size, charType, options);
+        },
+        fromUrl(url, size, charType, options) {
+          return new Promise((resolve, reject) => {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => resolve(convertElement(img, img.width, img.height, size, charType, options));
+            img.onerror = () => reject(new Error('Failed to load image for ASCII conversion.'));
+            img.src = url;
+          });
+        }
+      };
+    })();
   </script>
 
   <!-- ========================================================================= -->
@@ -1700,8 +1733,7 @@
       const follower = document.getElementById('cursor-follower');
       if (!cursor || !follower) return;
 
-      const isCoarse = window.matchMedia('(hover: none), (pointer: coarse)').matches;
-      if (isCoarse) return;
+      if (window.matchMedia('(hover: none), (pointer: coarse)').matches) return;
 
       let mouseX = window.innerWidth / 2;
       let mouseY = window.innerHeight / 2;
@@ -1762,7 +1794,7 @@
       }, { passive: true });
 
       document.addEventListener('mouseout', (e) => {
-        if (e.target.closest(interactiveSelector)) {
+        if (e.target.closest(interactiveSelector) && !e.relatedTarget?.closest?.(interactiveSelector)) {
           cursor.classList.remove('active');
           follower.classList.remove('active');
         }
@@ -1782,6 +1814,24 @@
     } catch (err) {
       console.warn("Could not load gifuct-js via ESM, falling back to omggif", err);
     }
+
+    // Safety Limits
+    const MAX_REMOTE_BYTES = 25 * 1024 * 1024;
+    const FETCH_TIMEOUT_MS = 15000;
+    const MAX_SOURCE_DIM = 2048;
+    const MAX_SOURCE_PIXELS = 4_000_000;
+    const MAX_GIF_FRAMES = 300;
+    const MAX_VIDEO_DIM = 480;
+    const MAX_EXPORT_DIM = 1600;
+    const MAX_EXPORT_GIF_BYTES = 32 * 1024 * 1024;
+
+    const ALLOWED_IMAGE_MIMES = new Set([
+      'image/gif',
+      'image/png',
+      'image/jpeg',
+      'image/webp',
+      'image/bmp'
+    ]);
 
     const themeConfigs = {
       'theme-cyber': {
@@ -1866,8 +1916,9 @@
       }
     };
 
-    let rawGifBuffer = null;
+    // Application State
     let lastStaticSpriteImg = null;
+    let activePreviewObjectUrl = null;
     let compositedFrames = [];
     let asciiFrames = [];
     let currentFrameIndex = 0;
@@ -1877,23 +1928,30 @@
     let playbackSpeed = 1.0;
     let isColorMode = true;
     let timerId = null;
+    let toastTimerId = null;
     let currentEmbedMode = 'iframe';
     let currentThemeKey = 'theme-dark';
 
-    // Webcam state
+    // Webcam State
     let webcamStream = null;
-    let webcamInterval = null;
+    let webcamTimerId = null;
+    let isStartingWebcam = false;
     let isRecordingWebcam = false;
     let recordedWebcamFrames = [];
 
+    // Cached DOM References
     const urlInput = document.getElementById('urlInput');
     const btnLoadUrl = document.getElementById('btnLoadUrl');
+    const chkCorsProxy = document.getElementById('chkCorsProxy');
     const dropzone = document.getElementById('dropzone');
     const fileInput = document.getElementById('fileInput');
     const btnWebcamToggle = document.getElementById('btnWebcamToggle');
     const btnWebcamRecord = document.getElementById('btnWebcamRecord');
     const spriteColsInput = document.getElementById('spriteCols');
     const spriteRowsInput = document.getElementById('spriteRows');
+    const btnSampleHeart = document.getElementById('btnSampleHeart');
+    const btnSampleCube = document.getElementById('btnSampleCube');
+    const btnSampleOrb = document.getElementById('btnSampleOrb');
 
     const sizeInput = document.getElementById('sizeInput');
     const sizeValue = document.getElementById('sizeValue');
@@ -1908,6 +1966,7 @@
     const chkAlphaSpace = document.getElementById('chkAlphaSpace');
     const chkDeduplicate = document.getElementById('chkDeduplicate');
     const dedupBadge = document.getElementById('dedupBadge');
+    const btnResetSettings = document.getElementById('btnResetSettings');
 
     const btnColorMode = document.getElementById('btnColorMode');
     const btnMonoMode = document.getElementById('btnMonoMode');
@@ -1926,6 +1985,7 @@
     const speedSelect = document.getElementById('speedSelect');
     const btnFullscreen = document.getElementById('btnFullscreen');
 
+    const asciiWrapper = document.getElementById('asciiWrapper');
     const asciiOutput = document.getElementById('asciiOutput');
     const gifPreview = document.getElementById('gifPreview');
     const previewSourceLabel = document.getElementById('previewSourceLabel');
@@ -1942,17 +2002,9 @@
     const btnDownloadAnsi = document.getElementById('btnDownloadAnsi');
     const toast = document.getElementById('toast');
 
-    // Sidebar Toggle
     const btnToggleSidebar = document.getElementById('btnToggleSidebar');
     const sidebar = document.querySelector('.sidebar');
-    btnToggleSidebar.addEventListener('click', () => {
-      sidebar.classList.toggle('collapsed');
-      const isCollapsed = sidebar.classList.contains('collapsed');
-      btnToggleSidebar.textContent = isCollapsed ? '>' : '<';
-      btnToggleSidebar.title = isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar';
-    });
 
-    // Embed Modal Elements
     const btnHeaderEmbed = document.getElementById('btnHeaderEmbed');
     const btnSidebarEmbed = document.getElementById('btnSidebarEmbed');
     const embedModal = document.getElementById('embedModal');
@@ -1969,10 +2021,101 @@
     const btnDownloadHtml = document.getElementById('btnDownloadHtml');
     const embedDesc = document.getElementById('embedDesc');
 
-    function showToast(msg) {
+    // =========================================================================
+    // SHARED UTILITIES
+    // =========================================================================
+    function showToast(msg, isError = false) {
+      if (toastTimerId) clearTimeout(toastTimerId);
       toast.textContent = msg;
+      toast.classList.toggle('error', isError);
       toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 2500);
+      toastTimerId = setTimeout(() => {
+        toast.classList.remove('show');
+        toastTimerId = null;
+      }, isError ? 4000 : 2500);
+    }
+
+    function revokePreviewObjectUrl() {
+      if (activePreviewObjectUrl) {
+        URL.revokeObjectURL(activePreviewObjectUrl);
+        activePreviewObjectUrl = null;
+      }
+    }
+
+    function setPreviewSource(src, isObjectUrl = false) {
+      if (activePreviewObjectUrl && activePreviewObjectUrl !== src) {
+        URL.revokeObjectURL(activePreviewObjectUrl);
+        activePreviewObjectUrl = null;
+      }
+      if (isObjectUrl) activePreviewObjectUrl = src;
+      gifPreview.src = src;
+    }
+
+    function applyOptimalScale(width) {
+      const safeWidth = Math.max(1, width || 320);
+      const optimalSize = Math.min(0.60, Math.max(0.12, +(80 / safeWidth).toFixed(2)));
+      sizeInput.value = optimalSize;
+      sizeValue.textContent = optimalSize.toFixed(2);
+      return optimalSize;
+    }
+
+    function trimAsciiFrame(text) {
+      return text
+        .split('\n')
+        .map(line => line.trimEnd())
+        .join('\n')
+        .trimEnd();
+    }
+
+    function createWebSafePalette() {
+      const palette = [];
+      for (let r = 0; r < 6; r++) {
+        for (let g = 0; g < 6; g++) {
+          for (let b = 0; b < 6; b++) {
+            palette.push(((r * 51) << 16) | ((g * 51) << 8) | (b * 51));
+          }
+        }
+      }
+      while (palette.length < 256) palette.push(0);
+      return palette;
+    }
+
+    function quantizeRgbaToPalette(rgba, pixelCount) {
+      const indexed = new Uint8Array(pixelCount);
+      for (let p = 0; p < pixelCount; p++) {
+        const off = p * 4;
+        const ri = Math.min(5, Math.round(rgba[off] / 51));
+        const gi = Math.min(5, Math.round(rgba[off + 1] / 51));
+        const bi = Math.min(5, Math.round(rgba[off + 2] / 51));
+        indexed[p] = ri * 36 + gi * 6 + bi;
+      }
+      return indexed;
+    }
+
+    function escapeJsonForScript(jsonStr) {
+      return jsonStr
+        .replace(/</g, '\\u003c')
+        .replace(/>/g, '\\u003e')
+        .replace(/&/g, '\\u0026')
+        .replace(/\u2028/g, '\\u2028')
+        .replace(/\u2029/g, '\\u2029');
+    }
+
+    function validateDimensions(width, height, maxDim = MAX_SOURCE_DIM) {
+      if (!width || !height || width <= 0 || height <= 0) {
+        throw new Error("Invalid media dimensions.");
+      }
+      if (width > maxDim || height > maxDim || (width * height) > MAX_SOURCE_PIXELS) {
+        throw new Error(`Media is too large (${width}×${height}). Max allowed is ${maxDim}×${maxDim}.`);
+      }
+    }
+
+    function isSafeForPublicProxy(urlObj) {
+      if (urlObj.username || urlObj.password || urlObj.search) return false;
+      const host = urlObj.hostname.toLowerCase();
+      if (host === 'localhost' || host === '::1' || host.endsWith('.local') || host.endsWith('.internal')) return false;
+      if (/^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[0-1])\.)/.test(host)) return false;
+      return true;
     }
 
     function applyGlobalTheme(themeKey) {
@@ -2012,6 +2155,13 @@
       };
     }
 
+    function getCurrentCharType() {
+      return charTypeSelect.value === 'custom' ? 'custom' : parseInt(charTypeSelect.value, 10);
+    }
+
+    // =========================================================================
+    // REMOTE MEDIA FETCHING & MIME DETECTION
+    // =========================================================================
     function isValidGif(buffer) {
       if (!buffer || buffer.byteLength < 6) return false;
       const h = new Uint8Array(buffer.slice(0, 3));
@@ -2019,48 +2169,87 @@
     }
 
     function detectImageMime(buffer, contentType = '') {
-      const cleanType = (contentType || '').split(';')[0].trim().toLowerCase();
       if (isValidGif(buffer)) return 'image/gif';
 
       const b = new Uint8Array(buffer.slice(0, 12));
-      // PNG: 89 50 4E 47
       if (b.length >= 4 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return 'image/png';
-      // JPEG: FF D8 FF
       if (b.length >= 3 && b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return 'image/jpeg';
-      // WebP: RIFF....WEBP
       if (b.length >= 12 &&
           String.fromCharCode(b[0], b[1], b[2], b[3]) === 'RIFF' &&
           String.fromCharCode(b[8], b[9], b[10], b[11]) === 'WEBP') return 'image/webp';
-      // BMP: BM
       if (b.length >= 2 && b[0] === 0x42 && b[1] === 0x4D) return 'image/bmp';
 
-      if (cleanType.startsWith('image/')) return cleanType;
+      const cleanType = (contentType || '').split(';')[0].trim().toLowerCase();
+      if (ALLOWED_IMAGE_MIMES.has(cleanType)) return cleanType;
       return null;
     }
 
+    async function fetchWithTimeout(url, timeoutMs = FETCH_TIMEOUT_MS) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetch(url, {
+          signal: controller.signal,
+          credentials: 'omit',
+          referrerPolicy: 'no-referrer'
+        });
+        if (!response.ok) return null;
+
+        const contentLen = parseInt(response.headers.get('content-length') || '0', 10);
+        if (contentLen > MAX_REMOTE_BYTES) {
+          throw new Error(`Remote file exceeds the ${MAX_REMOTE_BYTES / (1024 * 1024)} MB limit.`);
+        }
+
+        const buffer = await response.arrayBuffer();
+        if (buffer.byteLength > MAX_REMOTE_BYTES) {
+          throw new Error(`Remote file exceeds the ${MAX_REMOTE_BYTES / (1024 * 1024)} MB limit.`);
+        }
+
+        const mime = detectImageMime(buffer, response.headers.get('content-type') || '');
+        return mime ? { buffer, mime } : null;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
     async function fetchOnlineMedia(targetUrl) {
-      targetUrl = targetUrl.trim();
-      if (!targetUrl) throw new Error("Please enter a valid URL.");
+      const trimmed = targetUrl.trim();
+      if (!trimmed) throw new Error("Please enter a valid URL.");
 
-      const urlsToTry = [
-        targetUrl,
-        `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
-        `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`
-      ];
+      let parsedUrl;
+      try {
+        parsedUrl = new URL(trimmed);
+      } catch {
+        throw new Error("Invalid URL format.");
+      }
 
+      if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+        throw new Error("Only http:// and https:// URLs are supported.");
+      }
+
+      const urlsToTry = [parsedUrl.href];
+      if (chkCorsProxy.checked && isSafeForPublicProxy(parsedUrl)) {
+        urlsToTry.push(
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(parsedUrl.href)}`,
+          `https://corsproxy.io/?url=${encodeURIComponent(parsedUrl.href)}`
+        );
+      }
+
+      let lastErr = null;
       for (const u of urlsToTry) {
         try {
-          const response = await fetch(u);
-          if (response.ok) {
-            const buffer = await response.arrayBuffer();
-            const mime = detectImageMime(buffer, response.headers.get('content-type') || '');
-            if (mime) {
-              return { buffer, mime };
-            }
-          }
-        } catch (_) {}
+          const result = await fetchWithTimeout(u);
+          if (result) return result;
+        } catch (err) {
+          lastErr = err;
+          if (err.message && err.message.includes('limit')) throw err;
+        }
       }
-      throw new Error("Unable to retrieve valid GIF or image data from this link.");
+
+      if (!chkCorsProxy.checked) {
+        throw new Error("Direct fetch failed (likely CORS). Enable 'Allow CORS Proxy Fallback' for public URLs.");
+      }
+      throw lastErr || new Error("Unable to retrieve a valid raster GIF or image from this URL.");
     }
 
     async function loadGifFromUrl(url) {
@@ -2076,22 +2265,28 @@
         const blobUrl = URL.createObjectURL(new Blob([buffer], { type: mime }));
 
         if (mime === 'image/gif') {
-          await loadGifData(buffer, blobUrl);
+          await loadGifData(buffer, blobUrl, true);
         } else {
           const img = new Image();
           await new Promise((resolve, reject) => {
             img.onload = resolve;
-            img.onerror = () => reject(new Error("Could not decode image from URL."));
+            img.onerror = () => {
+              URL.revokeObjectURL(blobUrl);
+              reject(new Error("Could not decode image from URL."));
+            };
             img.src = blobUrl;
           });
-          await sliceSpriteSheetImage(img);
+          await sliceSpriteSheetImage(img, true);
         }
       } catch (err) {
         progressOverlay.style.display = 'none';
-        alert(err.message || "Failed to load GIF or image from URL.");
+        showToast(err.message || "Failed to load GIF or image from URL.", true);
       }
     }
 
+    // =========================================================================
+    // GIF FRAME DECODING & COMPOSITING
+    // =========================================================================
     async function extractGifFrames(arrayBuffer) {
       if (parseGIF && decompressFrames) {
         try {
@@ -2100,7 +2295,8 @@
           if (rawFrames && rawFrames.length > 0) {
             const width = (parsed.lsd && parsed.lsd.width) || rawFrames[0].dims.width;
             const height = (parsed.lsd && parsed.lsd.height) || rawFrames[0].dims.height;
-            return compositeGifuctFrames(rawFrames, width, height);
+            validateDimensions(width, height);
+            return compositeGifuctFrames(rawFrames.slice(0, MAX_GIF_FRAMES), width, height);
           }
         } catch (e) {
           console.warn("gifuct-js parse failed, falling back to omggif:", e);
@@ -2109,6 +2305,7 @@
 
       if (window.GifReader) {
         const reader = new window.GifReader(new Uint8Array(arrayBuffer));
+        validateDimensions(reader.width, reader.height);
         return compositeOmggifFrames(reader);
       }
 
@@ -2173,7 +2370,7 @@
     function compositeOmggifFrames(reader) {
       const width = reader.width;
       const height = reader.height;
-      const numFrames = reader.numFrames();
+      const numFrames = Math.min(reader.numFrames(), MAX_GIF_FRAMES);
       const result = [];
 
       const canvas = document.createElement('canvas');
@@ -2200,7 +2397,7 @@
     }
 
     // =========================================================================
-    // PART B: VIDEO (.MP4 / .WEBM), SPRITE SHEET SLICER, & LIVE WEBCAM INPUTS
+    // VIDEO, SPRITE SHEET SLICER, & LIVE WEBCAM INPUTS
     // =========================================================================
     async function loadVideoFile(file) {
       stopWebcamStream();
@@ -2212,92 +2409,115 @@
       progressStatus.textContent = "Loading video metadata...";
 
       const videoUrl = URL.createObjectURL(file);
-      const video = document.createElement('video');
-      video.src = videoUrl;
-      video.muted = true;
-      video.playsInline = true;
+      try {
+        const video = document.createElement('video');
+        video.src = videoUrl;
+        video.muted = true;
+        video.playsInline = true;
 
-      await new Promise((resolve, reject) => {
-        video.onloadedmetadata = resolve;
-        video.onerror = () => reject(new Error("Could not decode video file."));
-      });
+        await new Promise((resolve, reject) => {
+          video.onloadedmetadata = resolve;
+          video.onerror = () => reject(new Error("Could not decode video file."));
+        });
 
-      const duration = Math.min(video.duration || 3, 5.0);
-      const fps = 10;
-      const totalFrames = Math.max(1, Math.min(40, Math.floor(duration * fps)));
-      const vw = video.videoWidth || 320;
-      const vh = video.videoHeight || 240;
+        const duration = Math.min(video.duration || 3, 5.0);
+        const fps = 10;
+        const totalFrames = Math.max(1, Math.min(40, Math.floor(duration * fps)));
+        const rawW = video.videoWidth || 320;
+        const rawH = video.videoHeight || 240;
 
-      previewSourceLabel.textContent = "Source Video";
-      gifDimBadge.textContent = `${vw}×${vh}px`;
-      compositedFrames = [];
+        // Downscale high-res videos (1080p/4K) to save RAM; ASCII never needs >480px source
+        const scale = Math.min(1, MAX_VIDEO_DIM / Math.max(rawW, rawH));
+        const vw = Math.max(16, Math.round(rawW * scale));
+        const vh = Math.max(16, Math.round(rawH * scale));
 
-      for (let i = 0; i < totalFrames; i++) {
-        video.currentTime = (i / totalFrames) * duration;
-        await new Promise(r => { video.onseeked = r; });
+        previewSourceLabel.textContent = "Source Video";
+        gifDimBadge.textContent = `${vw}×${vh}px`;
+        compositedFrames = [];
+        lastStaticSpriteImg = null;
 
-        const snap = document.createElement('canvas');
-        snap.width = vw;
-        snap.height = vh;
-        snap.getContext('2d').drawImage(video, 0, 0, vw, vh);
-        compositedFrames.push({ canvas: snap, delay: Math.round(1000 / fps) });
+        for (let i = 0; i < totalFrames; i++) {
+          video.currentTime = (i / totalFrames) * duration;
+          await new Promise(r => { video.onseeked = r; });
 
-        if (i === 0) {
-          gifPreview.src = snap.toDataURL('image/png');
+          const snap = document.createElement('canvas');
+          snap.width = vw;
+          snap.height = vh;
+          snap.getContext('2d').drawImage(video, 0, 0, vw, vh);
+          compositedFrames.push({ canvas: snap, delay: Math.round(1000 / fps) });
+
+          if (i === 0) {
+            setPreviewSource(snap.toDataURL('image/jpeg', 0.75), false);
+          }
+          const pct = Math.round(((i + 1) / totalFrames) * 100);
+          progressBarFill.style.width = `${pct}%`;
+          progressStatus.textContent = `Sampled video frame ${i + 1} / ${totalFrames}`;
         }
-        const pct = Math.round(((i + 1) / totalFrames) * 100);
-        progressBarFill.style.width = `${pct}%`;
-        progressStatus.textContent = `Sampled video frame ${i + 1} / ${totalFrames}`;
-      }
 
-      URL.revokeObjectURL(videoUrl);
-      const optimalSize = Math.min(0.6, Math.max(0.10, +(80 / vw).toFixed(2)));
-      sizeInput.value = optimalSize;
-      sizeValue.textContent = optimalSize.toFixed(2);
-      await convertAllFrames();
+        applyOptimalScale(vw);
+        await convertAllFrames();
+      } catch (err) {
+        progressOverlay.style.display = 'none';
+        showToast(err.message || "Could not decode video file.", true);
+      } finally {
+        URL.revokeObjectURL(videoUrl);
+      }
     }
 
-    async function sliceSpriteSheetImage(img) {
-      stopWebcamStream();
-      lastStaticSpriteImg = img;
-      const cols = Math.max(1, parseInt(spriteColsInput.value, 10) || 1);
-      const rows = Math.max(1, parseInt(spriteRowsInput.value, 10) || 1);
-      const cellW = Math.max(1, Math.floor(img.width / cols));
-      const cellH = Math.max(1, Math.floor(img.height / rows));
+    async function sliceSpriteSheetImage(img, isObjectUrl = false) {
+      try {
+        stopWebcamStream();
+        validateDimensions(img.width, img.height, MAX_SOURCE_DIM * 2);
+        lastStaticSpriteImg = img;
 
-      gifPreview.src = img.src;
-      previewSourceLabel.textContent = (cols > 1 || rows > 1) ? "Sprite Sheet" : "Source Image";
-      gifDimBadge.textContent = (cols > 1 || rows > 1)
-        ? `${cellW}×${cellH}px (${cols}×${rows})`
-        : `${cellW}×${cellH}px`;
+        const cols = Math.max(1, Math.min(16, parseInt(spriteColsInput.value, 10) || 1));
+        const rows = Math.max(1, Math.min(16, parseInt(spriteRowsInput.value, 10) || 1));
+        const cellW = Math.max(1, Math.floor(img.width / cols));
+        const cellH = Math.max(1, Math.floor(img.height / rows));
 
-      compositedFrames = [];
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const snap = document.createElement('canvas');
-          snap.width = cellW;
-          snap.height = cellH;
-          snap.getContext('2d').drawImage(img, c * cellW, r * cellH, cellW, cellH, 0, 0, cellW, cellH);
-          compositedFrames.push({ canvas: snap, delay: 110 });
+        setPreviewSource(img.src, isObjectUrl);
+        previewSourceLabel.textContent = (cols > 1 || rows > 1) ? "Sprite Sheet" : "Source Image";
+        gifDimBadge.textContent = (cols > 1 || rows > 1)
+          ? `${cellW}×${cellH}px (${cols}×${rows})`
+          : `${cellW}×${cellH}px`;
+
+        compositedFrames = [];
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const snap = document.createElement('canvas');
+            snap.width = cellW;
+            snap.height = cellH;
+            snap.getContext('2d').drawImage(img, c * cellW, r * cellH, cellW, cellH, 0, 0, cellW, cellH);
+            compositedFrames.push({ canvas: snap, delay: 110 });
+          }
         }
-      }
 
-      const optimalSize = Math.min(0.6, Math.max(0.12, +(80 / cellW).toFixed(2)));
-      sizeInput.value = optimalSize;
-      sizeValue.textContent = optimalSize.toFixed(2);
-      await convertAllFrames();
+        applyOptimalScale(cellW);
+        await convertAllFrames();
+      } catch (err) {
+        progressOverlay.style.display = 'none';
+        showToast(err.message || "Could not slice image.", true);
+      }
     }
 
     async function toggleWebcamStream() {
+      if (isStartingWebcam) return;
       if (webcamStream) {
         stopWebcamStream();
         showToast("Webcam stopped.");
         return;
       }
 
+      isStartingWebcam = true;
       try {
         stopAnimation();
-        webcamStream = await navigator.mediaDevices.getUserMedia({ video: { width: 200, height: 150 }, audio: false });
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 200, height: 150 }, audio: false });
+        if (!isStartingWebcam) {
+          stream.getTracks().forEach(t => t.stop());
+          return;
+        }
+        webcamStream = stream;
+
         const video = document.createElement('video');
         video.srcObject = webcamStream;
         video.muted = true;
@@ -2314,49 +2534,59 @@
         const snapCtx = snapCanvas.getContext('2d', { willReadFrequently: true });
         let previewTick = 0;
 
-        webcamInterval = setInterval(() => {
-          if (!webcamStream || video.readyState < 2) return;
-          const vw = video.videoWidth || 160;
-          const vh = video.videoHeight || 120;
-          if (snapCanvas.width !== vw || snapCanvas.height !== vh) {
-            snapCanvas.width = vw;
-            snapCanvas.height = vh;
-          }
-          snapCtx.drawImage(video, 0, 0, vw, vh);
-
-          // Throttle lightweight JPEG PiP preview to every 2nd tick (200ms)
-          if (previewTick++ % 2 === 0) {
-            gifPreview.src = snapCanvas.toDataURL('image/jpeg', 0.65);
-          }
-
-          if (isRecordingWebcam) {
-            const copy = document.createElement('canvas');
-            copy.width = vw;
-            copy.height = vh;
-            copy.getContext('2d').drawImage(snapCanvas, 0, 0);
-            recordedWebcamFrames.push({ canvas: copy, delay: 100 });
-            frameDisplay.textContent = `REC ${recordedWebcamFrames.length} / 20`;
-            if (recordedWebcamFrames.length >= 20) {
-              finishWebcamRecording();
-              return;
+        // Non-overlapping timer loop prevents frame pileups on slower devices
+        const tickWebcam = () => {
+          if (!webcamStream) return;
+          if (video.readyState >= 2) {
+            const vw = video.videoWidth || 160;
+            const vh = video.videoHeight || 120;
+            if (snapCanvas.width !== vw || snapCanvas.height !== vh) {
+              snapCanvas.width = vw;
+              snapCanvas.height = vh;
             }
-          }
+            snapCtx.drawImage(video, 0, 0, vw, vh);
 
-          // Synchronous direct-canvas fast path (zero PNG encode/decode overhead)
-          const size = parseFloat(sizeInput.value);
-          const charType = charTypeSelect.value === 'custom' ? 'custom' : parseInt(charTypeSelect.value, 10);
-          const conv = new imgToAscii(snapCanvas, size, charType, getCurrentAlgorithmOptions());
-          if (isColorMode) asciiOutput.innerHTML = conv.stringColor;
-          else asciiOutput.textContent = conv.string;
-        }, 100);
+            if (previewTick++ % 2 === 0) {
+              setPreviewSource(snapCanvas.toDataURL('image/jpeg', 0.65), false);
+            }
+
+            if (isRecordingWebcam) {
+              const copy = document.createElement('canvas');
+              copy.width = vw;
+              copy.height = vh;
+              copy.getContext('2d').drawImage(snapCanvas, 0, 0);
+              recordedWebcamFrames.push({ canvas: copy, delay: 100 });
+              frameDisplay.textContent = `REC ${recordedWebcamFrames.length} / 20`;
+              if (recordedWebcamFrames.length >= 20) {
+                finishWebcamRecording();
+                return;
+              }
+            }
+
+            const res = ImgToAscii.convertCanvas(
+              snapCanvas,
+              parseFloat(sizeInput.value),
+              getCurrentCharType(),
+              getCurrentAlgorithmOptions()
+            );
+            if (isColorMode) asciiOutput.innerHTML = res.html;
+            else asciiOutput.textContent = res.text;
+          }
+          webcamTimerId = setTimeout(tickWebcam, 100);
+        };
+
+        tickWebcam();
       } catch (err) {
-        alert("Webcam access denied or unavailable: " + err.message);
+        showToast("Webcam access denied or unavailable: " + err.message, true);
+      } finally {
+        isStartingWebcam = false;
       }
     }
 
     function stopWebcamStream() {
-      if (webcamInterval) clearInterval(webcamInterval);
-      webcamInterval = null;
+      isStartingWebcam = false;
+      if (webcamTimerId) clearTimeout(webcamTimerId);
+      webcamTimerId = null;
       if (webcamStream) {
         webcamStream.getTracks().forEach(t => t.stop());
         webcamStream = null;
@@ -2375,22 +2605,66 @@
         previewSourceLabel.textContent = "Webcam Loop";
         gifDimBadge.textContent = `${captured[0].canvas.width}×${captured[0].canvas.height}px`;
         compositedFrames = captured;
+        lastStaticSpriteImg = null;
         await convertAllFrames();
         showToast(`Captured ${captured.length}-frame webcam loop!`);
       }
     }
 
     // =========================================================================
-    // REAL-TIME CONVERSION + FRAME DEDUPLICATION ENGINE
+    // REAL-TIME SINGLE-FRAME PREVIEW + DEBOUNCED MULTI-FRAME CONVERSION
     // =========================================================================
     let conversionRunId = 0;
-    let realtimeRafId = null;
+    let previewRafId = null;
+    let fullConvertDebounceId = null;
 
-    function scheduleRealtimeConversion() {
+    function previewCurrentFrameImmediate() {
       if (!compositedFrames || compositedFrames.length === 0) return;
-      if (realtimeRafId) cancelAnimationFrame(realtimeRafId);
-      realtimeRafId = requestAnimationFrame(() => {
-        realtimeRafId = null;
+      const srcIdx = asciiFrames[currentFrameIndex]?.sourceIndex ??
+        Math.min(currentFrameIndex, compositedFrames.length - 1);
+      const item = compositedFrames[srcIdx];
+      if (!item) return;
+
+      const res = ImgToAscii.convertCanvas(
+        item.canvas,
+        parseFloat(sizeInput.value),
+        getCurrentCharType(),
+        getCurrentAlgorithmOptions()
+      );
+      if (isColorMode) asciiOutput.innerHTML = res.html;
+      else asciiOutput.textContent = res.text;
+    }
+
+    // Instant 1-frame feedback during slider drags; debounced full-sequence pass
+    function scheduleSliderConversion() {
+      if (!compositedFrames || compositedFrames.length === 0) return;
+      if (compositedFrames.length === 1) {
+        scheduleDiscreteConversion();
+        return;
+      }
+
+      if (previewRafId) cancelAnimationFrame(previewRafId);
+      previewRafId = requestAnimationFrame(() => {
+        previewRafId = null;
+        previewCurrentFrameImmediate();
+      });
+
+      if (fullConvertDebounceId) clearTimeout(fullConvertDebounceId);
+      fullConvertDebounceId = setTimeout(() => {
+        fullConvertDebounceId = null;
+        convertAllFrames({ silent: true });
+      }, 140);
+    }
+
+    function scheduleDiscreteConversion() {
+      if (!compositedFrames || compositedFrames.length === 0) return;
+      if (fullConvertDebounceId) {
+        clearTimeout(fullConvertDebounceId);
+        fullConvertDebounceId = null;
+      }
+      if (previewRafId) cancelAnimationFrame(previewRafId);
+      previewRafId = requestAnimationFrame(() => {
+        previewRafId = null;
         convertAllFrames({ silent: true });
       });
     }
@@ -2411,7 +2685,7 @@
       }
 
       const size = parseFloat(sizeInput.value);
-      const charType = charTypeSelect.value === 'custom' ? 'custom' : parseInt(charTypeSelect.value, 10);
+      const charType = getCurrentCharType();
       const opts = getCurrentAlgorithmOptions();
       const rawConverted = [];
 
@@ -2419,13 +2693,17 @@
         if (myRunId !== conversionRunId) return;
 
         const item = compositedFrames[i];
-        const converter = new imgToAscii(item.canvas, size, charType, opts);
+        const res = ImgToAscii.convertCanvas(item.canvas, size, charType, opts);
 
         rawConverted.push({
-          ascii: converter,
-          text: converter.string,
-          html: converter.stringColor,
-          delay: item.delay
+          width: res.width,
+          height: res.height,
+          rgb: res.rgb,
+          text: res.text,
+          html: res.html,
+          colorNode: null,
+          delay: item.delay,
+          sourceIndex: i
         });
 
         if (!silent) {
@@ -2438,14 +2716,13 @@
 
       if (myRunId !== conversionRunId) return;
 
-      // Frame Deduplication Mode: Merge consecutive identical frames by summing their delays
+      // Lossless Deduplication: compare BOTH text and color HTML so toggling Render Mode never loses color frames
       if (chkDeduplicate.checked && rawConverted.length > 1) {
         const deduped = [rawConverted[0]];
         for (let i = 1; i < rawConverted.length; i++) {
           const prev = deduped[deduped.length - 1];
           const cur = rawConverted[i];
-          const isSame = isColorMode ? (prev.html === cur.html) : (prev.text === cur.text);
-          if (isSame) {
+          if (prev.text === cur.text && prev.html === cur.html) {
             prev.delay += cur.delay;
           } else {
             deduped.push(cur);
@@ -2483,7 +2760,13 @@
       const frame = asciiFrames[currentFrameIndex];
 
       if (isColorMode) {
-        asciiOutput.innerHTML = frame.html;
+        // Lazily parse each frame's HTML once into a cached DOM node to avoid re-parsing on every playback tick
+        if (!frame.colorNode) {
+          const container = document.createElement('span');
+          container.innerHTML = frame.html;
+          frame.colorNode = container;
+        }
+        asciiOutput.replaceChildren(frame.colorNode);
       } else {
         asciiOutput.textContent = frame.text;
       }
@@ -2492,7 +2775,6 @@
       scrubber.value = currentFrameIndex;
     }
 
-    // Supports Standard Loop AND Boomerang (Ping-Pong) Loop Mode
     function scheduleNextFrame() {
       if (!isPlaying || asciiFrames.length <= 1) return;
 
@@ -2532,16 +2814,15 @@
       btnPlayPause.innerHTML = "▶ Play";
     }
 
-    async function loadGifData(buffer, objectUrl) {
+    async function loadGifData(buffer, objectUrl = null, isObjectUrl = false) {
       try {
         stopWebcamStream();
-        rawGifBuffer = buffer;
         lastStaticSpriteImg = null;
         if (objectUrl) {
-          gifPreview.src = objectUrl;
+          setPreviewSource(objectUrl, isObjectUrl);
         } else {
-          const blob = new Blob([buffer], { type: 'image/gif' });
-          gifPreview.src = URL.createObjectURL(blob);
+          const blobUrl = URL.createObjectURL(new Blob([buffer], { type: 'image/gif' }));
+          setPreviewSource(blobUrl, true);
         }
 
         progressOverlay.style.display = 'flex';
@@ -2557,14 +2838,11 @@
         previewSourceLabel.textContent = "Source GIF";
         gifDimBadge.textContent = `${width}×${height}px`;
 
-        const optimalSize = Math.min(0.6, Math.max(0.12, +(80 / width).toFixed(2)));
-        sizeInput.value = optimalSize;
-        sizeValue.textContent = optimalSize.toFixed(2);
-
+        applyOptimalScale(width);
         await convertAllFrames();
       } catch (err) {
         progressOverlay.style.display = 'none';
-        alert("Could not process this GIF: " + err.message);
+        showToast("Could not process this GIF: " + err.message, true);
       }
     }
 
@@ -2573,15 +2851,9 @@
       const width = 64, height = 64, numFrames = 12;
       const canvas = document.createElement('canvas');
       canvas.width = width; canvas.height = height;
-      const ctx = canvas.getContext('2d');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
-      const palette = [];
-      for (let r = 0; r < 6; r++)
-        for (let g = 0; g < 6; g++)
-          for (let b = 0; b < 6; b++)
-            palette.push(((r * 51) << 16) | ((g * 51) << 8) | (b * 51));
-      while (palette.length < 256) palette.push(0);
-
+      const palette = createWebSafePalette();
       const buf = new Uint8Array(width * height * numFrames * 4 + 1024);
       const writer = new window.GifWriter(buf, width, height, { loop: 0, palette });
 
@@ -2637,13 +2909,7 @@
         }
 
         const imgData = ctx.getImageData(0, 0, width, height).data;
-        const indexed = new Uint8Array(width * height);
-        for (let p = 0; p < indexed.length; p++) {
-          const ri = Math.min(5, Math.round(imgData[p * 4] / 51));
-          const gi = Math.min(5, Math.round(imgData[p * 4 + 1] / 51));
-          const bi = Math.min(5, Math.round(imgData[p * 4 + 2] / 51));
-          indexed[p] = ri * 36 + gi * 6 + bi;
-        }
+        const indexed = quantizeRgbaToPalette(imgData, width * height);
         writer.addFrame(0, 0, width, height, indexed, { delay: 9 });
       }
       const end = writer.end();
@@ -2651,7 +2917,7 @@
     }
 
     // =========================================================================
-    // PART C: EXPORT BACK TO REAL .GIF & TERMINAL ANSI (.SH) SCRIPT
+    // EXPORT BACK TO REAL .GIF & TERMINAL ANSI (.SH) SCRIPT
     // =========================================================================
     function getPlaybackSequenceIndices() {
       const indices = [];
@@ -2664,15 +2930,14 @@
 
     function exportRenderedAsciiGif() {
       if (!asciiFrames.length || !window.GifWriter) {
-        alert("Please convert an animation first.");
+        showToast("Please convert an animation first.", true);
         return;
       }
 
       const theme = themeConfigs[currentThemeKey] || themeConfigs['theme-dark'];
-      const cols = asciiFrames[0].ascii.canvas.width;
-      const rows = asciiFrames[0].ascii.canvas.height;
+      const cols = asciiFrames[0].width;
+      const rows = asciiFrames[0].height;
 
-      // Mirror the user's viewport font size & line height (aspect ratio)
       const fontSize = parseInt(fontSizeInput.value, 10) || 11;
       const lineHeight = parseInt(lineHeightInput.value, 10) || 6;
       const fontSpec = `${fontSize}px "Courier New", Courier, monospace`;
@@ -2687,20 +2952,26 @@
 
       const outW = Math.max(16, Math.ceil(cols * charW) + padX * 2);
       const outH = Math.max(16, Math.ceil(Math.max(0, rows - 1) * charH + fontSize) + padY * 2);
+      const seq = getPlaybackSequenceIndices();
+
+      if (outW > MAX_EXPORT_DIM || outH > MAX_EXPORT_DIM) {
+        showToast(`GIF export too large (${outW}×${outH}px). Reduce Scale or Font Size.`, true);
+        return;
+      }
+
+      const estimatedBytes = Math.ceil(outW * outH * 1.5) * seq.length + 131072;
+      if (estimatedBytes > MAX_EXPORT_GIF_BYTES) {
+        showToast("GIF export exceeds 32 MB memory cap. Lower Scale, Font Size, or frame count.", true);
+        return;
+      }
+
       c.width = outW;
       c.height = outH;
       ctx.font = fontSpec;
       ctx.textBaseline = 'top';
 
-      const palette = [];
-      for (let r = 0; r < 6; r++)
-        for (let g = 0; g < 6; g++)
-          for (let b = 0; b < 6; b++)
-            palette.push(((r * 51) << 16) | ((g * 51) << 8) | (b * 51));
-      while (palette.length < 256) palette.push(0);
-
-      const seq = getPlaybackSequenceIndices();
-      const buf = new Uint8Array(Math.ceil(outW * outH * 1.5) * seq.length + 131072);
+      const palette = createWebSafePalette();
+      const buf = new Uint8Array(estimatedBytes);
       const writer = new window.GifWriter(buf, outW, outH, { loop: 0, palette });
 
       for (const fIdx of seq) {
@@ -2709,7 +2980,7 @@
         ctx.fillRect(0, 0, outW, outH);
 
         const lines = frame.text.split('\n');
-        const imgData = frame.ascii.imageData.data;
+        const rgb = frame.rgb;
 
         for (let r = 0; r < rows; r++) {
           const line = lines[r] || '';
@@ -2718,8 +2989,8 @@
             const ch = line[col] || ' ';
             if (ch === ' ' || ch === '\u2800') continue;
             if (isColorMode) {
-              const p = (r * cols + col) * 4;
-              ctx.fillStyle = `rgb(${imgData[p]},${imgData[p + 1]},${imgData[p + 2]})`;
+              const p = (r * cols + col) * 3;
+              ctx.fillStyle = `rgb(${rgb[p]},${rgb[p + 1]},${rgb[p + 2]})`;
             } else {
               ctx.fillStyle = theme.preFg;
             }
@@ -2728,13 +2999,7 @@
         }
 
         const raw = ctx.getImageData(0, 0, outW, outH).data;
-        const indexed = new Uint8Array(outW * outH);
-        for (let p = 0; p < indexed.length; p++) {
-          const ri = Math.min(5, Math.round(raw[p * 4] / 51));
-          const gi = Math.min(5, Math.round(raw[p * 4 + 1] / 51));
-          const bi = Math.min(5, Math.round(raw[p * 4 + 2] / 51));
-          indexed[p] = ri * 36 + gi * 6 + bi;
-        }
+        const indexed = quantizeRgbaToPalette(raw, outW * outH);
         const delayCs = Math.max(2, Math.round((frame.delay / playbackSpeed) / 10));
         writer.addFrame(0, 0, outW, outH, indexed, { delay: delayCs });
       }
@@ -2752,41 +3017,44 @@
 
     function exportTerminalAnsiScript() {
       if (!asciiFrames.length) return;
-      const cols = asciiFrames[0].ascii.canvas.width;
-      const rows = asciiFrames[0].ascii.canvas.height;
+      const cols = asciiFrames[0].width;
+      const rows = asciiFrames[0].height;
       const seq = getPlaybackSequenceIndices();
 
-      let sh = `#!/usr/bin/env bash\n# Self-Playing ANSI Truecolor ASCII Animation\ntrap 'printf "\\033[?25h\\033[0m\\n"; exit' INT TERM\nprintf "\\033[2J\\033[?25l"\nwhile true; do\n`;
+      const parts = [
+        `#!/usr/bin/env bash\n# Self-Playing ANSI Truecolor ASCII Animation\ntrap 'printf "\\033[?25h\\033[0m\\n"; exit' INT TERM\nprintf "\\033[2J\\033[?25l"\nwhile true; do\n`
+      ];
 
       for (const fIdx of seq) {
         const frame = asciiFrames[fIdx];
         const lines = frame.text.split('\n');
-        const d = frame.ascii.imageData.data;
-        let ansiFrame = `\\033[H`;
+        const rgb = frame.rgb;
+        const frameParts = [`\\033[H`];
 
         for (let r = 0; r < rows; r++) {
           const line = lines[r] || '';
           let lastEsc = '';
           for (let c = 0; c < cols; c++) {
-            const ch = (line[c] || ' ').replace(/\\/g, '\\\\').replace(/'/g, "'\\''").replace(/%/g, '%%');
+            const rawCh = (line[c] || ' ').replace(/[\x00-\x1f\x7f-\x9f]/g, ' ');
+            const ch = rawCh.replace(/\\/g, '\\\\').replace(/'/g, "'\\''").replace(/%/g, '%%');
             if (isColorMode) {
-              const p = (r * cols + c) * 4;
-              const esc = `\\033[38;2;${d[p]};${d[p + 1]};${d[p + 2]}m`;
+              const p = (r * cols + c) * 3;
+              const esc = `\\033[38;2;${rgb[p]};${rgb[p + 1]};${rgb[p + 2]}m`;
               if (esc !== lastEsc) {
-                ansiFrame += esc;
+                frameParts.push(esc);
                 lastEsc = esc;
               }
             }
-            ansiFrame += ch;
+            frameParts.push(ch);
           }
-          ansiFrame += `\\033[0m\\n`;
+          frameParts.push(`\\033[0m\\n`);
         }
         const sleepSec = Math.max(0.02, (frame.delay / playbackSpeed) / 1000).toFixed(3);
-        sh += `  printf '${ansiFrame}'\n  sleep ${sleepSec}\n`;
+        parts.push(`  printf '${frameParts.join('')}'\n  sleep ${sleepSec}\n`);
       }
-      sh += `done\n`;
+      parts.push(`done\n`);
 
-      const blob = new Blob([sh], { type: 'text/x-shellscript;charset=utf-8' });
+      const blob = new Blob([parts.join('')], { type: 'text/x-shellscript;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -2797,10 +3065,10 @@
     }
 
     // =========================================================================
-    // PART 1 + PART C: OPTIMIZED PAYLOAD + RESPONSIVE AUTO-SCALING EMBED
+    // OPTIMIZED PAYLOAD + HARDENED RESPONSIVE AUTO-SCALING EMBED
     // =========================================================================
     function buildOptimizedPayload() {
-      const width = asciiFrames[0].ascii.canvas.width;
+      const width = asciiFrames[0].width;
       const delaysArr = asciiFrames.map(f => Math.round(f.delay / playbackSpeed));
       const allSameDelay = delaysArr.every(d => d === delaysArr[0]);
       const delaysPayload = allSameDelay ? delaysArr[0] : delaysArr;
@@ -2812,9 +3080,11 @@
         if (!prevChars) {
           delta = clean;
         } else {
+          const deltaChars = new Array(clean.length);
           for (let i = 0; i < clean.length; i++) {
-            delta += (clean[i] === prevChars[i]) ? '`' : clean[i];
+            deltaChars[i] = (clean[i] === prevChars[i]) ? '`' : clean[i];
           }
+          delta = deltaChars.join('');
         }
         prevChars = clean;
         return delta.replace(/([\s\S])\1{3,}/g, m => '$' + m[0] + m.length.toString(36) + '$');
@@ -2834,13 +3104,13 @@
         const encodedColors = [];
 
         for (let f = 0; f < asciiFrames.length; f++) {
-          const d = asciiFrames[f].ascii.imageData.data;
-          const numCells = d.length / 4;
+          const rgb = asciiFrames[f].rgb;
+          const numCells = rgb.length / 3;
           const curColors = new Int32Array(numCells);
           const deltaColors = new Int32Array(numCells);
 
-          for (let i = 0, cell = 0; i < d.length; i += 4, cell++) {
-            const hex3 = (d[i] >> 4).toString(16) + (d[i + 1] >> 4).toString(16) + (d[i + 2] >> 4).toString(16);
+          for (let i = 0, cell = 0; i < rgb.length; i += 3, cell++) {
+            const hex3 = (rgb[i] >> 4).toString(16) + (rgb[i + 1] >> 4).toString(16) + (rgb[i + 2] >> 4).toString(16);
             let cIdx = colorMap.get(hex3);
             if (cIdx === undefined) {
               cIdx = palette.length;
@@ -2876,7 +3146,7 @@
       const rawTextLen = JSON.stringify(asciiFrames.map(f => f.text)).length;
       let rawColorLen = 0;
       if (isColorMode) {
-        const pixelsPerFrame = asciiFrames[0].ascii.imageData.data.length / 4;
+        const pixelsPerFrame = asciiFrames[0].width * asciiFrames[0].height;
         rawColorLen = Math.ceil((pixelsPerFrame * 3 * asciiFrames.length) * 1.37) + 400;
       }
       return Math.round((rawTextLen + rawColorLen + 2350) * (currentEmbedMode === 'iframe' ? 1.12 : 1.0));
@@ -2890,9 +3160,11 @@
       writer.close();
       const buf = await new Response(cs.readable).arrayBuffer();
       const u8 = new Uint8Array(buf);
-      let bin = '';
-      for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
-      return btoa(bin);
+      const chunks = [];
+      for (let i = 0; i < u8.length; i += 8192) {
+        chunks.push(String.fromCharCode.apply(null, u8.subarray(i, i + 8192)));
+      }
+      return btoa(chunks.join(''));
     }
 
     async function generateStandaloneHtml() {
@@ -2913,7 +3185,7 @@
         const b64 = await compressStringDeflate(jsonStr);
         bootScript = `(()=>{const b=Uint8Array.from(atob('${b64}'),c=>c.charCodeAt(0)),s=new DecompressionStream('deflate-raw'),w=s.writable.getWriter();w.write(b);w.close();new Response(s.readable).json().then(D=>{${runtimeCore}})})()`;
       } else {
-        bootScript = `(()=>{const D=${jsonStr};${runtimeCore}})()`;
+        bootScript = `(()=>{const D=${escapeJsonForScript(jsonStr)};${runtimeCore}})()`;
       }
 
       return `<!DOCTYPE html><html><head><meta charset='UTF-8'><style>*{box-sizing:border-box;margin:0;padding:0}html,body{width:100%;height:100%;background:${theme.preBg};overflow:hidden;display:flex;justify-content:center;align-items:center}pre#a{font-family:'Courier New',Courier,monospace!important;font-size:${fontSize};line-height:${lineHeight};color:${theme.preFg};background:${theme.preBg};white-space:pre;user-select:text;letter-spacing:0;text-align:left;transform-origin:center center}</style></head><body><pre id='a'></pre><script>${bootScript}${'<' + '/script>'}</body></html>`;
@@ -2921,7 +3193,7 @@
 
     async function updateEmbedModal() {
       if (!asciiFrames.length) {
-        alert("Please load or convert an animation first!");
+        showToast("Please load or convert an animation first!", true);
         return;
       }
 
@@ -2932,9 +3204,9 @@
 
       let finalOutput = '';
       if (currentEmbedMode === 'iframe') {
-        embedDesc.innerHTML = 'Copy and paste this self-contained, responsive <code>&lt;iframe&gt;</code> into any website. Uses Delta+RLE+Deflate to minimize tokens.';
+        embedDesc.innerHTML = 'Copy and paste this self-contained, sandboxed <code>&lt;iframe&gt;</code> into any website. Uses Delta+RLE+Deflate to minimize tokens.';
         const escapedHtml = standaloneHtml.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-        finalOutput = `<iframe width="100%" height="450" style="border:none;border-radius:8px;overflow:hidden;background:${theme.preBg};" srcdoc="${escapedHtml}"></iframe>`;
+        finalOutput = `<iframe width="100%" height="450" sandbox="allow-scripts" style="border:none;border-radius:8px;overflow:hidden;background:${theme.preBg};" srcdoc="${escapedHtml}"></iframe>`;
       } else {
         embedDesc.innerHTML = 'Direct HTML snippet for embedding into a page or standalone file:';
         finalOutput = standaloneHtml;
@@ -2958,6 +3230,14 @@
     // =========================================================================
     // EVENT LISTENERS
     // =========================================================================
+    btnToggleSidebar.addEventListener('click', () => {
+      sidebar.classList.toggle('collapsed');
+      const isCollapsed = sidebar.classList.contains('collapsed');
+      btnToggleSidebar.textContent = isCollapsed ? '>' : '<';
+      btnToggleSidebar.title = isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar';
+      btnToggleSidebar.setAttribute('aria-label', btnToggleSidebar.title);
+    });
+
     btnHeaderEmbed.addEventListener('click', updateEmbedModal);
     btnSidebarEmbed.addEventListener('click', updateEmbedModal);
     compressionSelect.addEventListener('change', updateEmbedModal);
@@ -2981,7 +3261,9 @@
 
     btnCopyEmbedCode.addEventListener('click', () => {
       embedCodeText.select();
-      navigator.clipboard.writeText(embedCodeText.value).then(() => showToast("Embed code copied to clipboard!"));
+      navigator.clipboard.writeText(embedCodeText.value)
+        .then(() => showToast("Embed code copied to clipboard!"))
+        .catch(() => showToast("Clipboard copy blocked by browser permissions.", true));
     });
 
     btnDownloadHtml.addEventListener('click', async () => {
@@ -3020,19 +3302,31 @@
       if (!file) return;
       if (file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif')) {
         const buffer = await file.arrayBuffer();
-        loadGifData(buffer, URL.createObjectURL(file));
+        const objectUrl = URL.createObjectURL(file);
+        loadGifData(buffer, objectUrl, true);
       } else if (file.type.startsWith('video/')) {
         await loadVideoFile(file);
-      } else if (file.type.startsWith('image/')) {
+      } else if (ALLOWED_IMAGE_MIMES.has(file.type)) {
+        const objectUrl = URL.createObjectURL(file);
         const img = new Image();
-        img.onload = () => sliceSpriteSheetImage(img);
-        img.src = URL.createObjectURL(file);
+        img.onload = () => sliceSpriteSheetImage(img, true);
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          showToast("Could not decode image file.", true);
+        };
+        img.src = objectUrl;
       } else {
-        alert("Unsupported file format. Drop a GIF, MP4/WebM video, or PNG/JPG sprite sheet.");
+        showToast("Unsupported format. Drop a GIF, MP4/WebM video, or PNG/JPG/WebP/BMP image.", true);
       }
     }
 
     dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
     dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
     dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
     dropzone.addEventListener('drop', async e => {
@@ -3043,6 +3337,7 @@
 
     fileInput.addEventListener('change', async e => {
       await handleLocalFile(e.target.files[0]);
+      fileInput.value = '';
     });
 
     btnWebcamToggle.addEventListener('click', toggleWebcamStream);
@@ -3056,12 +3351,12 @@
 
     [spriteColsInput, spriteRowsInput].forEach(inp => {
       inp.addEventListener('change', () => {
-        if (lastStaticSpriteImg) sliceSpriteSheetImage(lastStaticSpriteImg);
+        if (lastStaticSpriteImg) sliceSpriteSheetImage(lastStaticSpriteImg, false);
       });
     });
 
     window.addEventListener('paste', async e => {
-      const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+      const items = (e.clipboardData || e.originalEvent?.clipboardData)?.items || [];
       for (const item of items) {
         if (item.type.startsWith('image/') || item.type.startsWith('video/')) {
           await handleLocalFile(item.getAsFile());
@@ -3069,59 +3364,57 @@
           return;
         }
       }
-      const pastedText = (e.clipboardData || window.clipboardData).getData('text');
+      const pastedText = (e.clipboardData || window.clipboardData)?.getData('text');
       if (pastedText && (pastedText.startsWith('http://') || pastedText.startsWith('https://'))) {
         urlInput.value = pastedText.trim();
         loadGifFromUrl(pastedText.trim());
       }
     });
 
-    document.getElementById('btnSampleHeart').addEventListener('click', () => {
+    btnSampleHeart.addEventListener('click', () => {
       const buf = generateDemoGif('heart');
       if (buf) loadGifData(buf);
     });
-    document.getElementById('btnSampleCube').addEventListener('click', () => {
+    btnSampleCube.addEventListener('click', () => {
       const buf = generateDemoGif('cube');
       if (buf) loadGifData(buf);
     });
-    document.getElementById('btnSampleOrb').addEventListener('click', () => {
+    btnSampleOrb.addEventListener('click', () => {
       const buf = generateDemoGif('orb');
       if (buf) loadGifData(buf);
     });
 
     sizeInput.addEventListener('input', e => {
       sizeValue.textContent = parseFloat(e.target.value).toFixed(2);
-      scheduleRealtimeConversion();
+      scheduleSliderConversion();
     });
 
     charTypeSelect.addEventListener('change', () => {
       customCharInput.style.display = charTypeSelect.value === 'custom' ? 'block' : 'none';
-      scheduleRealtimeConversion();
+      scheduleDiscreteConversion();
     });
 
     customCharInput.addEventListener('input', () => {
-      scheduleRealtimeConversion();
+      scheduleSliderConversion();
     });
 
     brightnessInput.addEventListener('input', e => {
       brightnessValue.textContent = e.target.value;
-      scheduleRealtimeConversion();
+      scheduleSliderConversion();
     });
 
     contrastInput.addEventListener('input', e => {
       contrastValue.textContent = e.target.value;
-      scheduleRealtimeConversion();
+      scheduleSliderConversion();
     });
 
     [ditherSelect, chkInvert, chkAlphaSpace, chkDeduplicate].forEach(el => {
-      el.addEventListener('change', () => scheduleRealtimeConversion());
+      el.addEventListener('change', scheduleDiscreteConversion);
     });
 
-    document.getElementById('btnResetSettings')?.addEventListener('click', () => {
+    btnResetSettings.addEventListener('click', () => {
       const width = (compositedFrames && compositedFrames[0]) ? compositedFrames[0].canvas.width : 320;
-      const optimalSize = Math.min(0.6, Math.max(0.12, +(80 / width).toFixed(2)));
-      sizeInput.value = optimalSize;
-      sizeValue.textContent = optimalSize.toFixed(2);
+      applyOptimalScale(width);
 
       charTypeSelect.value = '0';
       customCharInput.style.display = 'none';
@@ -3145,7 +3438,7 @@
       lineHeightValue.textContent = '6px';
       asciiOutput.style.lineHeight = '6px';
 
-      scheduleRealtimeConversion();
+      scheduleDiscreteConversion();
       showToast("Settings reset to defaults");
     });
 
@@ -3211,9 +3504,8 @@
     });
 
     btnFullscreen.addEventListener('click', () => {
-      const wrapper = document.getElementById('asciiWrapper');
       if (!document.fullscreenElement) {
-        wrapper.requestFullscreen().catch(err => alert(err.message));
+        asciiWrapper.requestFullscreen().catch(err => showToast(err.message, true));
       } else {
         document.exitFullscreen();
       }
@@ -3240,30 +3532,25 @@
 
     btnCopyFrame.addEventListener('click', () => {
       if (!asciiFrames.length) return;
-      const text = asciiFrames[currentFrameIndex].text
-        .split('\n')
-        .map(line => line.trimEnd())
-        .join('\n')
-        .trimEnd();
-      navigator.clipboard.writeText(text).then(() => showToast("Copied trimmed frame ASCII to clipboard!"));
+      const text = trimAsciiFrame(asciiFrames[currentFrameIndex].text);
+      navigator.clipboard.writeText(text)
+        .then(() => showToast("Copied trimmed frame ASCII to clipboard!"))
+        .catch(() => showToast("Clipboard copy blocked by browser permissions.", true));
     });
 
     btnDownloadText.addEventListener('click', () => {
       if (!asciiFrames.length) return;
-      let output = `ASCII ANIMATION (${asciiFrames.length} frames)\n`;
-      output += `Generated using victorqribeiro/imgToAscii\n\n`;
+      const parts = [
+        `ASCII ANIMATION (${asciiFrames.length} frames)\n`,
+        `Generated using victorqribeiro/imgToAscii\n\n`
+      ];
 
       asciiFrames.forEach((frame, idx) => {
-        output += `=== FRAME ${idx + 1} (Delay: ${frame.delay}ms) ===\n`;
-        const trimmedFrame = frame.text
-          .split('\n')
-          .map(line => line.trimEnd())
-          .join('\n')
-          .trimEnd();
-        output += trimmedFrame + "\n\n";
+        parts.push(`=== FRAME ${idx + 1} (Delay: ${frame.delay}ms) ===\n`);
+        parts.push(trimAsciiFrame(frame.text), "\n\n");
       });
 
-      const blob = new Blob([output], { type: 'text/plain;charset=utf-8' });
+      const blob = new Blob([parts.join('')], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -3273,6 +3560,12 @@
       showToast("Download started!");
     });
 
+    // Release hardware and blob resources on navigation/close
+    window.addEventListener('pagehide', () => {
+      stopWebcamStream();
+      revokePreviewObjectUrl();
+    });
+
     // Initialize
     window.addEventListener('DOMContentLoaded', () => {
       applyGlobalTheme('theme-dark');
@@ -3280,14 +3573,21 @@
       const params = new URLSearchParams(window.location.search);
       const urlParam = params.get('url') || params.get('gif');
       if (urlParam) {
-        urlInput.value = urlParam;
-        loadGifFromUrl(urlParam);
-      } else {
-        setTimeout(() => {
-          const defaultBuf = generateDemoGif('heart');
-          if (defaultBuf) loadGifData(defaultBuf);
-        }, 50);
+        try {
+          const parsed = new URL(urlParam);
+          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            urlInput.value = parsed.href;
+            showToast("URL pre-filled from link — click Load to fetch.");
+          }
+        } catch {
+          showToast("Ignored invalid URL query parameter.", true);
+        }
       }
+
+      setTimeout(() => {
+        const defaultBuf = generateDemoGif('heart');
+        if (defaultBuf) loadGifData(defaultBuf);
+      }, 50);
     });
   </script>
 </body>

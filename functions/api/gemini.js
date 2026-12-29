@@ -15,7 +15,7 @@ function arrayBufferToBase64(buffer) {
   return btoa(chunks.join(""));
 }
 
-// Rotating library of cat photo IDs on Unsplash
+// Rotating library of cat photo IDs on Unsplash (index order matches demo.html)
 const CAT_PHOTO_IDS = [
   "photo-1514888286974-6c03e2ca1dba",
   "photo-1543852786-1cf6624b9987",
@@ -33,13 +33,16 @@ const CAT_PHOTO_IDS = [
 
 // Active Flash model hierarchy with each model's lowest-latency thinking_level
 // Note: gemini-3.8-flash minimum supported thinking_level is "low" ("minimal" returns 400).
-// gemini-3.6-flash, gemini-3.5-flash-lite, and gemini-3.1-flash-lite support "minimal".
 const MODEL_HIERARCHY = [
   { id: "gemini-3.8-flash", thinkingLevel: "low" },
   { id: "gemini-3.6-flash", thinkingLevel: "minimal" },
   { id: "gemini-3.5-flash-lite", thinkingLevel: "minimal" },
   { id: "gemini-3.1-flash-lite", thinkingLevel: "minimal" },
 ];
+
+const EDGE_CACHE_TTL_SECONDS = 86400; // 24 hours per photo index
+const OVERALL_DEADLINE_MS = 20000;
+const PER_MODEL_TIMEOUT_MS = 12000;
 
 const SYSTEM_INSTRUCTION =
   "You are a fast, precision geometric SVG illustrator. " +
@@ -51,38 +54,52 @@ const USER_PROMPT =
   'Recreate this cat photo as an expressive, standalone geometric SVG illustration with viewBox="0 0 400 400" width="100%" height="100%". ' +
   "Accurately capture the background palette/lighting, the cat's exact posture, fur markings, ears, eyes, nose, and whiskers.";
 
-export async function onRequest(context) {
-  if (context.request.method !== "GET") {
-    return new Response(JSON.stringify({ error: "Method not allowed." }), {
-      status: 405,
-      headers: { "Content-Type": "application/json", Allow: "GET" },
-    });
+function jsonResponse(body, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      ...extraHeaders,
+    },
+  });
+}
+
+function sanitizeSvg(rawText) {
+  const cleaned = rawText
+    .replace(/```(?:html|svg|xml)?/gi, "")
+    .replace(/```/g, "")
+    .trim();
+
+  const svgMatch = cleaned.match(/<svg[\s\S]*<\/svg>/i);
+  if (!svgMatch) return null;
+
+  let svg = svgMatch[0]
+    .replace(/<script\b[\s\S]*?<\/script>/gi, "")
+    .replace(/<foreignObject\b[\s\S]*?<\/foreignObject>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/javascript:/gi, "");
+
+  if (!/\bxmlns=/.test(svg)) {
+    svg = svg.replace(/<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"');
   }
 
-  // Reject cross-site browser requests while still allowing localhost, preview, and production same-origin calls
+  return svg;
+}
+
+export async function onRequestGet(context) {
+  // Reject cross-site browser requests while allowing localhost, preview, and same-origin production calls
   if (context.request.headers.get("Sec-Fetch-Site") === "cross-site") {
-    return new Response(JSON.stringify({ error: "Forbidden." }), {
-      status: 403,
-      headers: { "Content-Type": "application/json" },
-    });
+    return jsonResponse({ error: "Forbidden." }, 403);
   }
 
   const startTime = Date.now();
   const apiKey = context.env.GEMINI_API_KEY;
 
   if (!apiKey) {
-    return new Response(
-      JSON.stringify({
-        error: "GEMINI_API_KEY is not defined in Cloudflare settings.",
-      }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json" },
-      }
-    );
+    console.error("GEMINI_API_KEY is not configured in Cloudflare environment.");
+    return jsonResponse({ error: "Service temporarily unavailable." }, 500);
   }
 
-  // Allow client to request a specific index (for instant client-side preview) or pick randomly
   const url = new URL(context.request.url);
   const requestedIndex = parseInt(url.searchParams.get("index"), 10);
   const index =
@@ -90,27 +107,43 @@ export async function onRequest(context) {
       ? requestedIndex % CAT_PHOTO_IDS.length
       : Math.floor(Math.random() * CAT_PHOTO_IDS.length);
 
+  // 1. Check Cloudflare Edge Cache first (canonicalized by photo index)
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const cacheKey = new Request(
+    `${url.origin}/api/gemini?v=1&index=${index}`,
+    { method: "GET" }
+  );
+
+  if (cache) {
+    const cachedResponse = await cache.match(cacheKey);
+    if (cachedResponse) {
+      const hitResponse = new Response(cachedResponse.body, cachedResponse);
+      hitResponse.headers.set("X-Cache", "HIT");
+      return hitResponse;
+    }
+  }
+
   const photoId = CAT_PHOTO_IDS[index];
-  // High-res URL for browser display
   const sourceImageUrl = `https://images.unsplash.com/${photoId}?auto=format&fit=crop&w=700&q=80`;
-  // Compact <=384px URL for Gemini vision ingestion (single tile, ~18KB, cached at Cloudflare Edge)
   const visionImageUrl = `https://images.unsplash.com/${photoId}?auto=format&fit=crop&w=384&q=70`;
 
   try {
-    // 1. Fetch compact image with Cloudflare Edge Caching enabled
+    // 2. Fetch compact image with Cloudflare Edge Caching enabled
     const imageResponse = await fetch(visionImageUrl, {
       cf: {
         cacheEverything: true,
-        cacheTtl: 86400,
+        cacheTtl: EDGE_CACHE_TTL_SECONDS,
       },
       headers: {
         "User-Agent": "Cloudflare-Workers-Image-Ingest/1.0",
         Accept: "image/jpeg,image/*;q=0.8",
       },
+      signal: AbortSignal.timeout(8000),
     });
 
     if (!imageResponse.ok) {
-      throw new Error(`Failed to fetch source image: ${imageResponse.status}`);
+      console.error(`Source image fetch failed: HTTP ${imageResponse.status}`);
+      return jsonResponse({ error: "Unable to load source image." }, 502);
     }
 
     const imageBuffer = await imageResponse.arrayBuffer();
@@ -118,13 +151,17 @@ export async function onRequest(context) {
 
     const interactionsUrl =
       "https://generativelanguage.googleapis.com/v1beta/interactions";
-    let lastErrorDetails = "";
     let lastStatus = 503;
     let interactionData = null;
     let successfulModel = null;
 
-    // 2. Iterate through fallback models using the Interactions API (fail-fast on 429/503)
+    // 3. Iterate through fallback models with an overall deadline and smart retry rules
     for (const modelConfig of MODEL_HIERARCHY) {
+      const remainingMs = OVERALL_DEADLINE_MS - (Date.now() - startTime);
+      if (remainingMs <= 1000) break;
+
+      const attemptTimeout = Math.min(PER_MODEL_TIMEOUT_MS, remainingMs);
+
       try {
         const geminiResponse = await fetch(interactionsUrl, {
           method: "POST",
@@ -132,16 +169,15 @@ export async function onRequest(context) {
             "Content-Type": "application/json",
             "x-goog-api-key": apiKey,
           },
-          signal: AbortSignal.timeout(14000), // Prevent hung connections from stalling the Worker
+          signal: AbortSignal.timeout(attemptTimeout),
           body: JSON.stringify({
             model: modelConfig.id,
-            store: false, // Stateless execution for single-turn Worker requests
+            store: false,
             system_instruction: SYSTEM_INSTRUCTION,
             generation_config: {
               thinking_level: modelConfig.thinkingLevel,
               max_output_tokens: 4096,
             },
-            // Best practice: place text prompt before image in the input array
             input: [
               {
                 type: "text",
@@ -151,7 +187,7 @@ export async function onRequest(context) {
                 type: "image",
                 mime_type: "image/jpeg",
                 data: base64Image,
-                resolution: "low", // 280 tokens (vs 1,120 default), cutting vision prefill latency by 4x
+                resolution: "low",
               },
             ],
           }),
@@ -166,30 +202,43 @@ export async function onRequest(context) {
             successfulModel = modelConfig.id;
             break;
           }
-          lastErrorDetails = JSON.stringify(data.errors || data);
+          console.error(`Model ${modelConfig.id} returned status=${data.status}`);
         } else {
-          lastErrorDetails = await geminiResponse.text();
+          const errText = await geminiResponse.text();
+          console.error(
+            `Model ${modelConfig.id} failed (${geminiResponse.status}): ${errText.slice(0, 300)}`
+          );
+
+          // Stop immediately on non-retryable client errors (400/401/403/404); retry only 429 & 5xx
+          if (
+            geminiResponse.status >= 400 &&
+            geminiResponse.status < 500 &&
+            geminiResponse.status !== 429
+          ) {
+            break;
+          }
         }
       } catch (fetchErr) {
-        lastErrorDetails = fetchErr.message || "Model request timed out";
+        console.error(`Model ${modelConfig.id} exception:`, fetchErr.message);
       }
     }
 
     if (!successfulModel || !interactionData) {
-      return new Response(
-        JSON.stringify({
-          error: `All Gemini models in rotation (${MODEL_HIERARCHY.map((m) => m.id).join(", ")}) failed to generate content.`,
-          details: lastErrorDetails,
-        }),
+      const clientStatus = lastStatus === 429 ? 429 : 503;
+      return jsonResponse(
         {
-          status: lastStatus,
-          headers: { "Content-Type": "application/json" },
-        }
+          error:
+            clientStatus === 429
+              ? "Synthesis service is busy. Please try again shortly."
+              : "Vector synthesis failed across available models.",
+        },
+        clientStatus,
+        { "Cache-Control": "no-store" }
       );
     }
 
-    // 3. Extract text from the Interactions API `steps` timeline
-    let rawHtml =
+    // 4. Extract and sanitize <svg> markup from Interactions API response
+    const rawText =
       interactionData.steps
         ?.filter((step) => step.type === "model_output")
         .flatMap((step) => step.content || [])
@@ -199,62 +248,39 @@ export async function onRequest(context) {
       interactionData.output_text ||
       "";
 
-    // Strip markdown fences if any and isolate the <svg> or <div> root element
-    rawHtml = rawHtml
-      .replace(/```(?:html|svg|xml)?/gi, "")
-      .replace(/```/g, "")
-      .trim();
-
-    const svgMatch = rawHtml.match(/<svg[\s\S]*<\/svg>/i);
-    if (!svgMatch) {
-      return new Response(
-        JSON.stringify({
-          error: "Model output did not contain a valid <svg> element.",
-        }),
-        {
-          status: 502,
-          headers: { "Content-Type": "application/json" },
-        }
+    const sanitizedSvg = sanitizeSvg(rawText);
+    if (!sanitizedSvg) {
+      console.error("Model output did not contain a valid <svg> block.");
+      return jsonResponse(
+        { error: "Generated illustration was invalid. Please retry." },
+        502,
+        { "Cache-Control": "no-store" }
       );
     }
 
-    rawHtml = svgMatch[0]
-      .replace(/<script\b[\s\S]*?<\/script>/gi, "")
-      .replace(/<foreignObject\b[\s\S]*?<\/foreignObject>/gi, "")
-      .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-      .replace(/javascript:/gi, "");
-
-    if (!/\bxmlns=/.test(rawHtml)) {
-      rawHtml = rawHtml.replace(
-        /<svg\b/i,
-        '<svg xmlns="http://www.w3.org/2000/svg"'
-      );
-    }
-
-    return new Response(
-      JSON.stringify({
+    const response = jsonResponse(
+      {
         sourceImageUrl,
-        generatedHtml: rawHtml,
+        generatedHtml: sanitizedSvg,
         modelUsed: successfulModel,
         latencyMs: Date.now() - startTime,
-      }),
+      },
+      200,
       {
-        headers: {
-          "Content-Type": "application/json",
-          "Cache-Control": "no-store, no-cache, must-revalidate",
-        },
+        "Cache-Control": `public, s-maxage=${EDGE_CACHE_TTL_SECONDS}, max-age=0`,
+        "X-Cache": "MISS",
       }
     );
+
+    if (cache) {
+      context.waitUntil(cache.put(cacheKey, response.clone()));
+    }
+
+    return response;
   } catch (err) {
-    return new Response(
-      JSON.stringify({
-        error: "Failed to process image",
-        details: err.message,
-      }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json" },
-      }
-    );
+    console.error("Unhandled /api/gemini error:", err.message);
+    return jsonResponse({ error: "Failed to process image." }, 500, {
+      "Cache-Control": "no-store",
+    });
   }
 }
