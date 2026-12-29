@@ -10,7 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Plus+Jakarta+Sans:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 
   <!-- Apache ECharts for smooth 3,600+ point interactive time-series -->
-  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <!-- Tip: add verified integrity="sha384-..." attribute generated from this exact URL -->
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js" crossorigin="anonymous"></script>
 
   <style>
     :root {
@@ -1501,7 +1502,7 @@
           </div>
         </div>
 
-        <div class="chart-card">
+        <div class="chart-card" id="chartCard">
           <div id="trendChart"></div>
           <div class="empty-state" id="emptyState">
             <h3>No Media Signal Loaded</h3>
@@ -1510,7 +1511,7 @@
         </div>
       </div>
 
-      <!-- Event / Headline Inspector Drawer -->
+      <!-- Event / Headline Context Drawer -->
       <aside class="event-drawer" id="eventDrawer" aria-label="Event Headline Inspector">
         <div class="event-drawer-header">
           <div class="event-header-meta">
@@ -1629,6 +1630,7 @@
     // =========================================================================
     const API_ENDPOINT = "/api/trends";
     const HEADLINES_ENDPOINT = "/api/headlines";
+    const MAX_HEADLINE_CACHE_ENTRIES = 50;
 
     // Palette harmonized with index.html & converter.html
     const SERIES_PALETTE = [
@@ -1654,7 +1656,7 @@
     ]);
 
     // State
-    let plottedSeries = []; // [{ id, baseQuery, displayLabel, query, rawPoints: [{date, value}], color }]
+    let plottedSeries = []; // [{ id, baseQuery, displayLabel, query, rawPoints, rawMap, smoothCache, color }]
     let focusedSeriesId = null;
     let compareMode = false;
     let isFetching = false;
@@ -1662,11 +1664,14 @@
     let activeAbortController = null;
     let chart = null;
     let lastAllDates = [];
+    let lastDatesKey = "";
     let lastSmoothedMaps = [];
+    let legendSelected = {};
     let lastHandledChartEvent = null;
+    let toastTimer = null;
 
-    // Headline Inspector State
-    const headlineCache = new Map(); // key: `${query}__${date}` -> payload
+    // Headline Inspector State (bounded LRU-style Map)
+    const headlineCache = new Map();
     let headlineAbortController = null;
     let headlineRequestId = 0;
     let currentInspected = null; // { seriesId, date }
@@ -1700,6 +1705,7 @@
     const chartTitle = document.getElementById("chartTitle");
     const chartSpan = document.getElementById("chartSpan");
     const chartHint = document.getElementById("chartHint");
+    const chartCard = document.getElementById("chartCard");
     const emptyState = document.getElementById("emptyState");
     const btnInspectPeak = document.getElementById("btnInspectPeak");
     const btnResetZoom = document.getElementById("btnResetZoom");
@@ -1742,10 +1748,41 @@
       return null;
     }
 
+    // Neutralizes CSV formula injection (=, +, -, @, tab, CR) before quoting
+    function formatCsvCell(value) {
+      let str = String(value ?? "");
+      if (/^[=+\-@\t\r]/.test(str)) {
+        str = `'${str}`;
+      }
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+
+    function parseRetryAfterSeconds(response, fallbackSec = 6) {
+      const raw = Number(response.headers.get("Retry-After"));
+      if (Number.isFinite(raw) && raw > 0) {
+        return Math.min(30, Math.max(2, Math.ceil(raw)));
+      }
+      return fallbackSec;
+    }
+
+    function setHeadlineCache(key, value) {
+      if (headlineCache.has(key)) {
+        headlineCache.delete(key);
+      } else if (headlineCache.size >= MAX_HEADLINE_CACHE_ENTRIES) {
+        const oldestKey = headlineCache.keys().next().value;
+        headlineCache.delete(oldestKey);
+      }
+      headlineCache.set(key, value);
+    }
+
     function showToast(msg) {
+      if (toastTimer) clearTimeout(toastTimer);
       toast.textContent = msg;
       toast.classList.add("show");
-      setTimeout(() => toast.classList.remove("show"), 2600);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+        toastTimer = null;
+      }, 2600);
     }
 
     async function copyTextWithFallback(text) {
@@ -1842,6 +1879,22 @@
       return out;
     }
 
+    function getSmoothedForSeries(series, winSize) {
+      if (series.smoothCache.has(winSize)) {
+        return series.smoothCache.get(winSize);
+      }
+      const smoothed = winSize <= 1
+        ? series.rawPoints
+        : computeRollingAverage(series.rawPoints, winSize);
+      const map = winSize <= 1
+        ? series.rawMap
+        : new Map(smoothed.map(pt => [pt.date, pt.value]));
+      const stats = getPeakStats(smoothed);
+      const result = { smoothed, map, stats };
+      series.smoothCache.set(winSize, result);
+      return result;
+    }
+
     function getPeakStats(points) {
       if (!points || !points.length) return null;
       let peakPt = points[0];
@@ -1855,18 +1908,6 @@
         mean: sum / points.length,
         count: points.length
       };
-    }
-
-    function buildScopedQuery(rawInput) {
-      const trimmed = rawInput.trim();
-      const scope = scopeSelect.value;
-      let suffix = "";
-      if (scope === "eng") suffix = " sourcelang:eng";
-      else if (scope === "us") suffix = " sourcecountry:US";
-
-      const hasOperators = /["()]|\bOR\b|\bAND\b|:/.test(trimmed);
-      const base = hasOperators || !trimmed.includes(" ") ? trimmed : `"${trimmed}"`;
-      return `${base}${suffix}`;
     }
 
     // =========================================================================
@@ -1919,7 +1960,7 @@
       if (params.get("peak") === "0") chkPeakMarker.checked = false;
 
       const queries = params.getAll("q")
-        .map(q => q.trim())
+        .map(q => q.trim().replace(/\s+/g, " "))
         .filter(Boolean)
         .filter((q, idx, arr) => arr.findIndex(x => x.toLowerCase() === q.toLowerCase()) === idx)
         .slice(0, SERIES_PALETTE.length);
@@ -1940,7 +1981,7 @@
       reqId = null,
       manageLoading = true
     } = {}) {
-      const cleanLabel = rawInput.trim();
+      const cleanLabel = String(rawInput || "").trim().replace(/\s+/g, " ");
       if (!cleanLabel) return null;
 
       // Strictly enforce Single Topic replacement unless in Compare Mode (or batch/scope reload)
@@ -1953,7 +1994,6 @@
 
       let myReqId = reqId;
       if (retryCount === 0 && manageLoading) {
-        // Cancel any previous in-flight request (e.g. initial default load)
         if (activeAbortController) activeAbortController.abort();
         activeAbortController = new AbortController();
         myReqId = ++activeRequestId;
@@ -1962,6 +2002,7 @@
         if (!shouldAppend && plottedSeries.length > 0) {
           plottedSeries = [];
           focusedSeriesId = null;
+          legendSelected = {};
           closeEventDrawer();
           renderSeriesChips();
           if (chart) chart.clear();
@@ -1969,21 +2010,26 @@
         }
       }
 
-      const fullQuery = buildScopedQuery(cleanLabel);
+      const scope = scopeSelect.value;
       setLoading(true, `Querying "${cleanLabel}"...`);
 
       try {
-        const res = await fetch(`${API_ENDPOINT}?q=${encodeURIComponent(fullQuery)}`, {
-          cache: "no-store",
-          signal: activeAbortController?.signal
-        });
+        const res = await fetch(
+          `${API_ENDPOINT}?q=${encodeURIComponent(cleanLabel)}&scope=${encodeURIComponent(scope)}`,
+          {
+            cache: "no-store",
+            signal: activeAbortController?.signal
+          }
+        );
         if (myReqId !== activeRequestId) return null;
 
+        const cacheHit = res.headers.get("X-Cache") === "HIT";
         const payload = await res.json().catch(() => ({}));
 
-        // Automatic graceful backoff (6s, up to 2 retries) for GDELT's 1 req / 5s limit
+        // Automatic graceful backoff respecting Retry-After header
         if (res.status === 429 && retryCount < 2) {
-          for (let sec = 6; sec > 0; sec--) {
+          const waitSec = parseRetryAfterSeconds(res, 6);
+          for (let sec = waitSec; sec > 0; sec--) {
             if (myReqId !== activeRequestId) return null;
             setLoading(
               true,
@@ -2016,9 +2062,10 @@
             if (!shouldAppend) {
               plottedSeries = [];
               focusedSeriesId = null;
+              legendSelected = {};
               closeEventDrawer();
               renderSeriesChips();
-              renderChart();
+              renderChart({ preserveZoom: false });
             }
             setLoading(false);
           }
@@ -2026,18 +2073,20 @@
           return null;
         }
 
-        const scopeTag = scopeSelect.value === "global" ? "" : ` [${scopeSelect.value.toUpperCase()}]`;
+        const scopeTag = scope === "global" ? "" : ` [${scope.toUpperCase()}]`;
         const entry = {
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           baseQuery: cleanLabel,
           displayLabel: `${cleanLabel}${scopeTag}`,
-          query: payload.query || fullQuery,
+          query: payload.query || cleanLabel,
           rawPoints,
+          rawMap: new Map(rawPoints.map(p => [p.date, p.value])),
+          smoothCache: new Map(),
           color: null
         };
 
         if (!manageLoading) {
-          return entry;
+          return { entry, cacheHit };
         }
 
         if (shouldAppend) {
@@ -2057,13 +2106,14 @@
           s.color = SERIES_PALETTE[idx % SERIES_PALETTE.length];
         });
         focusedSeriesId = entry.id;
+        legendSelected = {};
 
         syncUrlWithState();
         renderSeriesChips();
-        renderChart();
+        renderChart({ preserveZoom: false });
         setLoading(false);
         showToast(`Loaded "${cleanLabel}" (${rawPoints.length.toLocaleString()} days).`);
-        return entry;
+        return { entry, cacheHit };
       } catch (err) {
         if (err.name === "AbortError") return null;
         if (myReqId === activeRequestId) {
@@ -2087,19 +2137,32 @@
         for (let i = 0; i < queries.length; i++) {
           if (myReqId !== activeRequestId) return;
           const label = queries[i];
-          const entry = await fetchTopicTimeline(label, {
+          const res = await fetchTopicTimeline(label, {
             append: i > 0,
             forceAppend: true,
             reqId: myReqId,
             manageLoading: false
           });
           if (myReqId !== activeRequestId) return;
-          if (entry) {
+          if (res?.entry) {
             const dupIdx = loaded.findIndex(
-              s => s.query.toLowerCase() === entry.query.toLowerCase()
+              s => s.query.toLowerCase() === res.entry.query.toLowerCase()
             );
-            if (dupIdx !== -1) loaded[dupIdx] = entry;
-            else loaded.push(entry);
+            if (dupIdx !== -1) loaded[dupIdx] = res.entry;
+            else loaded.push(res.entry);
+          }
+
+          // Proactively pace uncached batch requests to avoid hitting GDELT's 1 req / 5s limit
+          if (res && !res.cacheHit && i < queries.length - 1) {
+            for (let sec = 5; sec > 0; sec--) {
+              if (myReqId !== activeRequestId) return;
+              setLoading(
+                true,
+                `Next topic ("${queries[i + 1]}") in ${sec}s...`,
+                "Pacing uncached requests to respect GDELT's 5-second rate limit."
+              );
+              await new Promise(r => setTimeout(r, 1000));
+            }
           }
         }
 
@@ -2115,10 +2178,11 @@
           s.color = SERIES_PALETTE[idx % SERIES_PALETTE.length];
         });
         focusedSeriesId = plottedSeries[0]?.id || null;
+        legendSelected = {};
 
         syncUrlWithState();
         renderSeriesChips();
-        renderChart();
+        renderChart({ preserveZoom: false });
 
         if (loaded.length) {
           showToast(`Loaded ${loaded.length} topic${loaded.length > 1 ? "s" : ""}.`);
@@ -2146,7 +2210,7 @@
       const active = getFocusedSeries();
 
       plottedSeries.forEach((s) => {
-        const peak = s.rawPoints.reduce((m, p) => (p.value > m ? p.value : m), 0);
+        const peak = getPeakStats(s.rawPoints)?.peakPt?.value ?? 0;
         const chip = document.createElement("div");
         const isActive = active && s.id === active.id && plottedSeries.length > 1;
         chip.className = `series-chip${isActive ? " active-kpi" : ""}`;
@@ -2184,9 +2248,10 @@
           if (currentInspected && currentInspected.seriesId === id) {
             closeEventDrawer();
           }
+          legendSelected = {};
           syncUrlWithState();
           renderSeriesChips();
-          renderChart();
+          renderChart({ preserveZoom: true });
         });
       });
     }
@@ -2208,9 +2273,7 @@
       }
 
       const winSize = parseInt(smoothSelect.value, 10) || 1;
-      const smoothedObj = lastSmoothedMaps.find(x => x.series.id === focused.id);
-      const pts = smoothedObj ? smoothedObj.smoothed : computeRollingAverage(focused.rawPoints, winSize);
-      const stats = getPeakStats(pts);
+      const { smoothed: pts, stats } = getSmoothedForSeries(focused, winSize);
 
       if (plottedSeries.length > 1) {
         kpiSeriesBadge.classList.add("visible");
@@ -2234,12 +2297,18 @@
     }
 
     function findClosestSeriesAtClick(xIdx, date, clickPixelY) {
-      if (plottedSeries.length <= 1) return getFocusedSeries();
+      const visibleItems = lastSmoothedMaps
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ item }) => legendSelected[item.series.displayLabel] !== false);
+
+      if (!visibleItems.length) return getFocusedSeries();
+      if (visibleItems.length === 1) return visibleItems[0].item.series;
+
       const useLog = chkLogScale.checked;
-      let bestSeries = getFocusedSeries();
+      let bestSeries = visibleItems[0].item.series;
       let minPixelDist = Infinity;
 
-      lastSmoothedMaps.forEach(({ series, map }, idx) => {
+      visibleItems.forEach(({ item: { series, map }, idx }) => {
         const val = map.has(date) ? map.get(date) : 0;
         if (useLog && val <= 0) return;
         const pixel = chart.convertToPixel({ seriesIndex: idx }, [xIdx, val]);
@@ -2263,7 +2332,7 @@
       const coordIdx = params.data?.coord?.[0];
       const peakDate =
         (Number.isInteger(coordIdx) && lastAllDates[coordIdx]) ||
-        getPeakStats(item.smoothed)?.peakPt?.date;
+        item.stats?.peakPt?.date;
 
       if (peakDate) {
         focusSeries(item.series.id);
@@ -2280,10 +2349,12 @@
       const pointInPixel = [params.offsetX, params.offsetY];
       if (!chart.containPixel("grid", pointInPixel)) return;
 
-      const pointInGrid = chart.convertFromPixel({ seriesIndex: 0 }, pointInPixel);
-      if (!Array.isArray(pointInGrid)) return;
+      // Use gridIndex: 0 so hiding series 0 in the legend never breaks click-to-date conversion
+      const pointInGrid = chart.convertFromPixel({ gridIndex: 0 }, pointInPixel);
+      const rawX = Array.isArray(pointInGrid) ? pointInGrid[0] : pointInGrid;
+      if (!Number.isFinite(rawX)) return;
 
-      const xIdx = Math.round(pointInGrid[0]);
+      const xIdx = Math.round(rawX);
       if (xIdx < 0 || xIdx >= lastAllDates.length) return;
 
       const clickedDate = lastAllDates[xIdx];
@@ -2294,15 +2365,29 @@
       }
     }
 
-    function renderChart() {
+    function getCurrentZoomRange() {
+      if (!chart) return { start: 0, end: 100 };
+      const opt = chart.getOption();
+      const dz = opt?.dataZoom?.[0];
+      if (dz && Number.isFinite(dz.start) && Number.isFinite(dz.end)) {
+        return { start: dz.start, end: dz.end };
+      }
+      return { start: 0, end: 100 };
+    }
+
+    function renderChart({ preserveZoom = true } = {}) {
       if (!chart) {
         chart = echarts.init(document.getElementById("trendChart"));
         chart.on("click", handleChartComponentClick);
+        chart.on("legendselectchanged", (params) => {
+          legendSelected = { ...(params.selected || {}) };
+        });
         chart.getZr().on("click", handleChartPointClick);
       }
 
       if (!plottedSeries.length) {
         lastAllDates = [];
+        lastDatesKey = "";
         lastSmoothedMaps = [];
         chart.clear();
         emptyState.style.display = "flex";
@@ -2312,25 +2397,29 @@
 
       emptyState.style.display = "none";
 
+      const zoomRange = preserveZoom ? getCurrentZoomRange() : { start: 0, end: 100 };
       const winSize = parseInt(smoothSelect.value, 10) || 1;
       const useArea = chkAreaFill.checked;
       const showPeak = chkPeakMarker.checked;
       const useLog = chkLogScale.checked;
 
-      // Build unified sorted date axis across all active series
-      const dateSet = new Set();
+      // Reuse cached rolling averages per (series, winSize)
       lastSmoothedMaps = plottedSeries.map(s => {
-        const smoothed = computeRollingAverage(s.rawPoints, winSize);
-        const map = new Map();
-        const rawMap = new Map(s.rawPoints.map(p => [p.date, p.value]));
-        for (const pt of smoothed) {
-          dateSet.add(pt.date);
-          map.set(pt.date, pt.value);
-        }
-        return { series: s, smoothed, map, rawMap };
+        const { smoothed, map, stats } = getSmoothedForSeries(s, winSize);
+        return { series: s, smoothed, map, rawMap: s.rawMap, stats };
       });
 
-      lastAllDates = Array.from(dateSet).sort();
+      // Only rebuild & sort unified date axis when the set of plotted series changes
+      const datesKey = plottedSeries.map(s => s.id).join("|");
+      if (datesKey !== lastDatesKey) {
+        const dateSet = new Set();
+        for (const s of plottedSeries) {
+          for (const pt of s.rawPoints) dateSet.add(pt.date);
+        }
+        lastAllDates = Array.from(dateSet).sort();
+        lastDatesKey = datesKey;
+      }
+
       updateKpis();
 
       const echartsSeries = lastSmoothedMaps.map(({ series, map }) => {
@@ -2384,6 +2473,7 @@
 
       const option = {
         backgroundColor: "transparent",
+        animation: !preserveZoom,
         animationDuration: 450,
         tooltip: {
           trigger: "axis",
@@ -2406,18 +2496,20 @@
           formatter: (params) => {
             if (!Array.isArray(params) || !params.length) return "";
             const date = params[0].axisValue;
-            const rows = lastSmoothedMaps.map(({ series, map }) => {
-              const val = map.has(date) ? map.get(date) : 0;
-              return `
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:4px;">
-                  <span style="display:inline-flex;align-items:center;gap:7px;">
-                    <span style="width:8px;height:8px;border-radius:50%;background:${series.color.line};display:inline-block;"></span>
-                    <span>${escapeHtml(series.displayLabel)}</span>
-                  </span>
-                  <strong style="font-family:monospace;color:${series.color.line};">${Number(val).toFixed(4)}%</strong>
-                </div>
-              `;
-            });
+            const rows = lastSmoothedMaps
+              .filter(({ series }) => legendSelected[series.displayLabel] !== false)
+              .map(({ series, map }) => {
+                const val = map.has(date) ? map.get(date) : 0;
+                return `
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:4px;">
+                    <span style="display:inline-flex;align-items:center;gap:7px;">
+                      <span style="width:8px;height:8px;border-radius:50%;background:${series.color.line};display:inline-block;"></span>
+                      <span>${escapeHtml(series.displayLabel)}</span>
+                    </span>
+                    <strong style="font-family:monospace;color:${series.color.line};">${Number(val).toFixed(4)}%</strong>
+                  </div>
+                `;
+              });
             const clickHint = plottedSeries.length > 1
               ? "Click near a line to inspect its headlines for this day"
               : "Click to inspect headlines for this day";
@@ -2430,6 +2522,7 @@
         },
         legend: {
           show: plottedSeries.length > 1,
+          selected: legendSelected,
           top: 0,
           right: 12,
           textStyle: {
@@ -2483,11 +2576,13 @@
         dataZoom: [
           {
             type: "inside",
-            start: 0,
-            end: 100
+            start: zoomRange.start,
+            end: zoomRange.end
           },
           {
             type: "slider",
+            start: zoomRange.start,
+            end: zoomRange.end,
             height: 24,
             bottom: 12,
             borderColor: "rgba(232, 228, 223, 0.14)",
@@ -2511,7 +2606,6 @@
         series: echartsSeries
       };
 
-      chart.clear();
       chart.setOption(option, true);
     }
 
@@ -2613,10 +2707,9 @@
     }
 
     function renderEventControls(series, date) {
-      const rawPeak = getPeakStats(series.rawPoints)?.peakPt;
+      const rawPeak = getSmoothedForSeries(series, 1).stats?.peakPt;
       const winSize = parseInt(smoothSelect.value, 10) || 1;
-      const smoothedObj = lastSmoothedMaps.find(x => x.series.id === series.id);
-      const smoothedPeak = smoothedObj ? getPeakStats(smoothedObj.smoothed)?.peakPt : rawPeak;
+      const smoothedPeak = getSmoothedForSeries(series, winSize).stats?.peakPt;
 
       const bits = [];
 
@@ -2660,16 +2753,12 @@
 
     function renderEventHeadlines(series, date, payload) {
       const rawArticles = Array.isArray(payload?.articles) ? payload.articles : [];
-      // Deduplicate by normalized title and validate URLs
-      const seenTitles = new Set();
+      // Backend already deduplicates; still validate URLs & non-empty titles defensively
       const articles = [];
       for (const a of rawArticles) {
         const title = String(a?.title || "").trim();
         const url = safeUrl(a?.url);
         if (!title || !url) continue;
-        const norm = title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-        if (!norm || seenTitles.has(norm)) continue;
-        seenTitles.add(norm);
         articles.push({
           title,
           url,
@@ -2684,7 +2773,7 @@
         eventBody.innerHTML = `
           <div class="event-fallback-note">
             No archived headlines were returned for <strong>${escapeHtml(date)}</strong>.
-            (GDELT's DOC 2.0 <code>ArtList</code> mode focuses heavily on recent coverage and may return empty for older days unless your Worker falls back to Google News RSS.)
+            Try one of the direct date-scoped archives below:
           </div>
           ${externalLinks}
         `;
@@ -2758,11 +2847,13 @@
       headlineAbortController = new AbortController();
       currentInspected = { seriesId: series.id, date: isoDate };
 
-      const smoothedObj = lastSmoothedMaps.find(x => x.series.id === series.id);
-      const rawVal = smoothedObj?.rawMap?.get(isoDate);
-      const smoothVal = smoothedObj?.map?.get(isoDate);
-      const rawPeak = getPeakStats(series.rawPoints)?.peakPt;
-      const smoothPeak = smoothedObj ? getPeakStats(smoothedObj.smoothed)?.peakPt : rawPeak;
+      const winSize = parseInt(smoothSelect.value, 10) || 1;
+      const rawData = getSmoothedForSeries(series, 1);
+      const smoothData = getSmoothedForSeries(series, winSize);
+      const rawVal = series.rawMap.get(isoDate);
+      const smoothVal = smoothData.map.get(isoDate);
+      const rawPeak = rawData.stats?.peakPt;
+      const smoothPeak = smoothData.stats?.peakPt;
 
       eventDot.style.background = series.color.line;
       eventDot.style.boxShadow = `0 0 6px ${series.color.line}`;
@@ -2811,7 +2902,8 @@
         if (myReqId !== headlineRequestId) return;
 
         if (res.status === 429 && retryCount < 2) {
-          for (let sec = 6; sec > 0; sec--) {
+          const waitSec = parseRetryAfterSeconds(res, 6);
+          for (let sec = waitSec; sec > 0; sec--) {
             if (myReqId !== headlineRequestId) return;
             eventBody.innerHTML = `
               <div style="color:var(--clay);font-family:monospace;font-size:0.74rem;">
@@ -2841,7 +2933,9 @@
           throw new Error(payload.error || `Headline request failed (${res.status})`);
         }
 
-        headlineCache.set(cacheKey, payload);
+        if (Array.isArray(payload?.articles) && payload.articles.length > 0) {
+          setHeadlineCache(cacheKey, payload);
+        }
         renderEventHeadlines(series, isoDate, payload);
       } catch (err) {
         if (err.name === "AbortError") return;
@@ -2864,12 +2958,25 @@
       const isCollapsed = sidebar.classList.contains("collapsed");
       btnToggleSidebar.textContent = isCollapsed ? ">" : "<";
       btnToggleSidebar.title = isCollapsed ? "Expand Sidebar" : "Collapse Sidebar";
-      setTimeout(() => chart && chart.resize(), 270);
     });
 
-    window.addEventListener("resize", () => {
-      if (chart) chart.resize();
-    });
+    // Debounced ResizeObserver handles both window resizing and sidebar transitions cleanly
+    if (typeof ResizeObserver === "function" && chartCard) {
+      let resizeTimer = null;
+      const chartObserver = new ResizeObserver(() => {
+        if (!chart) return;
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => chart.resize(), 100);
+      });
+      chartObserver.observe(chartCard);
+    } else {
+      let resizeTimer = null;
+      window.addEventListener("resize", () => {
+        if (!chart) return;
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => chart.resize(), 100);
+      });
+    }
 
     btnModeSingle.addEventListener("click", () => setCompareMode(false));
     btnModeCompare.addEventListener("click", () => setCompareMode(true));
@@ -2886,10 +2993,11 @@
       if (activeAbortController) activeAbortController.abort();
       plottedSeries = [];
       focusedSeriesId = null;
+      legendSelected = {};
       closeEventDrawer();
       syncUrlWithState();
       renderSeriesChips();
-      renderChart();
+      renderChart({ preserveZoom: false });
       setLoading(false);
     });
 
@@ -2914,23 +3022,25 @@
       const val = parseInt(smoothSelect.value, 10);
       smoothValue.textContent = val === 1 ? "Raw" : `${val}-Day`;
       syncUrlWithState();
-      renderChart();
+      renderChart({ preserveZoom: true });
     });
 
     [chkAreaFill, chkPeakMarker, chkLogScale].forEach(el => {
       el.addEventListener("change", () => {
         syncUrlWithState();
-        renderChart();
+        renderChart({ preserveZoom: true });
       });
     });
 
+    // Matches the displayed Peak Date KPI (and offers a "Raw Spike" jump button inside the drawer)
     btnInspectPeak.addEventListener("click", () => {
       btnInspectPeak.classList.add("has-inspected");
       const focused = getFocusedSeries();
       if (!focused) return;
-      const rawPeak = getPeakStats(focused.rawPoints)?.peakPt;
-      if (rawPeak) {
-        inspectDateForSeries(focused.id, rawPeak.date);
+      const winSize = parseInt(smoothSelect.value, 10) || 1;
+      const displayedPeak = getSmoothedForSeries(focused, winSize).stats?.peakPt;
+      if (displayedPeak) {
+        inspectDateForSeries(focused.id, displayedPeak.date);
       }
     });
 
@@ -2953,27 +3063,20 @@
         return;
       }
       const winSize = parseInt(smoothSelect.value, 10) || 1;
-      const dateSet = new Set();
-      const seriesMaps = plottedSeries.map(s => {
-        const rawMap = new Map(s.rawPoints.map(p => [p.date, p.value]));
-        const smoothMap = new Map(computeRollingAverage(s.rawPoints, winSize).map(p => [p.date, p.value]));
-        s.rawPoints.forEach(p => dateSet.add(p.date));
-        return { label: s.displayLabel, rawMap, smoothMap };
-      });
-
-      const dates = Array.from(dateSet).sort();
       const headers = ["date"];
-      seriesMaps.forEach(s => {
-        headers.push(`"${s.label.replace(/"/g, '""')} (raw %)"`);
-        if (winSize > 1) headers.push(`"${s.label.replace(/"/g, '""')} (${winSize}d avg %)"`);
+      lastSmoothedMaps.forEach(({ series }) => {
+        headers.push(formatCsvCell(`${series.displayLabel} (raw %)`));
+        if (winSize > 1) {
+          headers.push(formatCsvCell(`${series.displayLabel} (${winSize}d avg %)`));
+        }
       });
 
       const rows = [headers.join(",")];
-      for (const d of dates) {
+      for (const d of lastAllDates) {
         const cols = [d];
-        seriesMaps.forEach(s => {
-          cols.push(s.rawMap.has(d) ? s.rawMap.get(d) : "");
-          if (winSize > 1) cols.push(s.smoothMap.has(d) ? s.smoothMap.get(d) : "");
+        lastSmoothedMaps.forEach(({ rawMap, map }) => {
+          cols.push(rawMap.has(d) ? rawMap.get(d) : "");
+          if (winSize > 1) cols.push(map.has(d) ? map.get(d) : "");
         });
         rows.push(cols.join(","));
       }

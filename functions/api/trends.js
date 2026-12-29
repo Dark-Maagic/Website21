@@ -1,63 +1,13 @@
 // functions/api/trends.js
-
-function getAllowedOrigin(request, env) {
-  const origin = request.headers.get("Origin");
-  if (!origin) return null; // Same-origin GET requests often omit Origin
-
-  const reqOrigin = new URL(request.url).origin;
-  if (origin === reqOrigin) return origin;
-
-  // Allow local development servers
-  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
-    return origin;
-  }
-
-  // Optional comma-separated allowlist in Cloudflare Pages/Workers env vars
-  // e.g. ALLOWED_ORIGINS="https://gabrielforman.com,https://www.gabrielforman.com"
-  const configured = String(env?.ALLOWED_ORIGINS || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-
-  if (configured.includes(origin)) return origin;
-
-  return false; // Explicitly disallowed cross-origin request
-}
-
-function buildCorsHeaders(allowedOrigin) {
-  const headers = {
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
-    Vary: "Origin",
-  };
-  if (allowedOrigin) {
-    headers["Access-Control-Allow-Origin"] = allowedOrigin;
-  }
-  return headers;
-}
-
-function jsonResponse(body, status = 200, extraHeaders = {}, corsHeaders = {}) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      ...corsHeaders,
-      ...extraHeaders,
-    },
-  });
-}
-
-function withCorsHeaders(response, corsHeaders) {
-  const headers = new Headers(response.headers);
-  for (const [k, v] of Object.entries(corsHeaders)) {
-    headers.set(k, v);
-  }
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  });
-}
+import {
+  USER_AGENT,
+  getAllowedOrigin,
+  buildCorsHeaders,
+  jsonResponse,
+  withHeaders,
+  normalizeAndValidateQuery,
+  fetchWithTimeout,
+} from "./_shared.js";
 
 export async function handleTrendsRequest(request, env, waitUntil) {
   const allowedOrigin = getAllowedOrigin(request, env);
@@ -76,27 +26,17 @@ export async function handleTrendsRequest(request, env, waitUntil) {
   }
 
   const url = new URL(request.url);
-  const rawQuery = (url.searchParams.get("q") || "").trim();
-
-  if (!rawQuery) {
-    return jsonResponse({ error: "Missing query parameter ?q=" }, 400, {}, corsHeaders);
+  const parsed = normalizeAndValidateQuery(
+    url.searchParams.get("q"),
+    url.searchParams.get("scope") || "global"
+  );
+  if (parsed.error) {
+    return jsonResponse({ error: parsed.error }, 400, {}, corsHeaders);
   }
 
-  if (rawQuery.length > 200) {
-    return jsonResponse(
-      { error: "Query is too long (max 200 characters)." },
-      400,
-      {},
-      corsHeaders
-    );
-  }
+  const { gdeltQuery } = parsed;
 
-  // Auto-quote multi-word phrases unless the user explicitly supplied operators/filters
-  const hasOperators = /["()]|\bOR\b|\bAND\b|:/.test(rawQuery);
-  const gdeltQuery =
-    hasOperators || !rawQuery.includes(" ") ? rawQuery : `"${rawQuery}"`;
-
-  // Normalize edge cache key (case-insensitive query)
+  // Normalize edge cache key (case- and whitespace-normalized query)
   const cacheUrl = new URL(url.origin + "/api/trends");
   cacheUrl.searchParams.set("q", gdeltQuery.toLowerCase());
   const cacheKey = new Request(cacheUrl.toString(), { method: "GET" });
@@ -104,7 +44,7 @@ export async function handleTrendsRequest(request, env, waitUntil) {
 
   const cached = await cache.match(cacheKey);
   if (cached) {
-    return withCorsHeaders(cached, corsHeaders);
+    return withHeaders(cached, { ...corsHeaders, "X-Cache": "HIT" });
   }
 
   // Full range of GDELT DOC 2.0 (starts January 1, 2017)
@@ -116,13 +56,17 @@ export async function handleTrendsRequest(request, env, waitUntil) {
 
   let upstream;
   try {
-    upstream = await fetch(gdeltUrl.toString(), {
-      headers: {
-        "User-Agent": "GabrielForman-MediaFrequencyExplorer/1.0",
-      },
+    upstream = await fetchWithTimeout(gdeltUrl.toString(), {
+      headers: { "User-Agent": USER_AGENT },
     });
-  } catch {
-    return jsonResponse({ error: "Unable to reach GDELT API." }, 502, {}, corsHeaders);
+  } catch (err) {
+    const isTimeout = err?.name === "TimeoutError" || err?.name === "AbortError";
+    return jsonResponse(
+      { error: isTimeout ? "GDELT request timed out. Please retry." : "Unable to reach GDELT API." },
+      isTimeout ? 504 : 502,
+      {},
+      corsHeaders
+    );
   }
 
   const text = await upstream.text();
@@ -132,7 +76,7 @@ export async function handleTrendsRequest(request, env, waitUntil) {
     return jsonResponse(
       { error: "GDELT rate limit reached. Please retry in 5 seconds." },
       429,
-      { "Retry-After": "5" },
+      { "Retry-After": "5", "X-Cache": "MISS" },
       corsHeaders
     );
   }
@@ -141,7 +85,7 @@ export async function handleTrendsRequest(request, env, waitUntil) {
     return jsonResponse(
       { error: `GDELT returned HTTP ${upstream.status}`, detail: text.slice(0, 180) },
       502,
-      {},
+      { "X-Cache": "MISS" },
       corsHeaders
     );
   }
@@ -154,7 +98,7 @@ export async function handleTrendsRequest(request, env, waitUntil) {
     return jsonResponse(
       { error: text.trim().slice(0, 180) || "Invalid response from GDELT." },
       400,
-      {},
+      { "X-Cache": "MISS" },
       corsHeaders
     );
   }
@@ -179,7 +123,7 @@ export async function handleTrendsRequest(request, env, waitUntil) {
     waitUntil(cache.put(cacheKey, cacheableResponse.clone()));
   }
 
-  return withCorsHeaders(cacheableResponse, corsHeaders);
+  return withHeaders(cacheableResponse, { ...corsHeaders, "X-Cache": "MISS" });
 }
 
 // 1) Cloudflare Pages Functions export (functions/api/trends.js)

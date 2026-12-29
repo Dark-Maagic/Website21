@@ -38,32 +38,48 @@
       font-family: var(--font-sans);
     }
 
-    /* Custom Cursor */
+    /* Custom Cursor (GPU-composited) */
     .custom-cursor {
       position: fixed;
+      top: 0;
+      left: 0;
       width: 12px;
       height: 12px;
       background: var(--brick);
       border-radius: 50%;
       pointer-events: none;
-      transform: translate(-50%, -50%);
+      transform: translate3d(-100px, -100px, 0) translate(-50%, -50%);
       transition: width 0.3s cubic-bezier(0.25, 1, 0.5, 1), 
                   height 0.3s cubic-bezier(0.25, 1, 0.5, 1), 
-                  background-color 0.3s ease;
+                  background-color 0.3s ease,
+                  opacity 0.2s ease;
       z-index: 9999;
       mix-blend-mode: difference;
+      will-change: transform;
+      opacity: 0;
     }
 
     .custom-cursor-follower {
       position: fixed;
+      top: 0;
+      left: 0;
       width: 40px;
       height: 40px;
       border: 1px solid rgba(224, 122, 82, 0.5);
       border-radius: 50%;
       pointer-events: none;
-      transform: translate(-50%, -50%);
-      transition: transform 0.15s ease-out;
+      transform: translate3d(-100px, -100px, 0) translate(-50%, -50%);
+      transition: opacity 0.2s ease;
       z-index: 9998;
+      will-change: transform;
+      opacity: 0;
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      .custom-cursor,
+      .custom-cursor-follower {
+        display: none;
+      }
     }
 
     /* Navigation */
@@ -822,11 +838,12 @@
        <div class="work-item" 
              data-title="Mewgenics Closed-Loop Breeding &amp; Spatial Architect" 
              data-desc="A non-cheating optimization suite pairing recursive Wright's Coefficient of Inbreeding (COI) genetics with a 2D polyomino simulated annealing furniture packer—dynamically coupling room geometry to evolutionary outcomes."
-data-img="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 380'%3E%3Crect width='800' height='380' fill='%23161413'/%3E%3Cg stroke='%23e07a52' stroke-opacity='0.14' stroke-width='1'%3E%3Cpath d='M0 76H800M0 152H800M0 228H800M0 304H800M100 0V380M200 0V380M300 0V380M400 0V380M500 0V380M600 0V380M700 0V380'/%3E%3C/g%3E%3Cpolygon points='175,302 400,48 625,302' fill='%23221e1c' stroke='%23e07a52' stroke-width='2.5'/%3E%3Cline x1='175' y1='302' x2='625' y2='302' stroke='%23d68c68' stroke-width='5'/%3E%3Crect x='238' y='244' width='92' height='54' rx='4' fill='%23c25e38' fill-opacity='0.88' stroke='%23f2e8df' stroke-width='1.5'/%3E%3Crect x='342' y='212' width='76' height='86' rx='4' fill='%237aa689' fill-opacity='0.85' stroke='%23f2e8df' stroke-width='1.5'/%3E%3Crect x='430' y='244' width='98' height='54' rx='4' fill='%23d68c68' fill-opacity='0.85' stroke='%23f2e8df' stroke-width='1.5'/%3E%3Crect x='258' y='193' width='52' height='48' rx='4' fill='%23e07a52' fill-opacity='0.92' stroke='%23ffd166' stroke-width='2'/%3E%3Crect x='355' y='145' width='50' height='64' rx='4' fill='%23c99e5a' fill-opacity='0.92' stroke='%23ffd166' stroke-width='2'/%3E%3Crect x='452' y='189' width='56' height='52' rx='4' fill='%237395b8' fill-opacity='0.88' stroke='%23f2e8df' stroke-width='1.5'/%3E%3Cg fill='%23f2e8df'%3E%3Ccircle cx='262' cy='244' r='3.8'/%3E%3Ccircle cx='306' cy='244' r='3.8'/%3E%3Ccircle cx='380' cy='212' r='3.8'/%3E%3Ccircle cx='456' cy='244' r='3.8'/%3E%3Ccircle cx='504' cy='244' r='3.8'/%3E%3C/g%3E%3Ctext x='400' y='344' text-anchor='middle' fill='%23d68c68' font-family='monospace' font-size='15' letter-spacing='3.5'%3ECLOSED-LOOP SPATIAL %26amp%3B GENETIC SOLVER%3C/text%3E%3C/svg%3E"             data-link="/mewgenics.html"
+             data-img="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 380'%3E%3Crect width='800' height='380' fill='%23161413'/%3E%3Cg stroke='%23e07a52' stroke-opacity='0.14' stroke-width='1'%3E%3Cpath d='M0 76H800M0 152H800M0 228H800M0 304H800M100 0V380M200 0V380M300 0V380M400 0V380M500 0V380M600 0V380M700 0V380'/%3E%3C/g%3E%3Cpolygon points='175,302 400,48 625,302' fill='%23221e1c' stroke='%23e07a52' stroke-width='2.5'/%3E%3Cline x1='175' y1='302' x2='625' y2='302' stroke='%23d68c68' stroke-width='5'/%3E%3Crect x='238' y='244' width='92' height='54' rx='4' fill='%23c25e38' fill-opacity='0.88' stroke='%23f2e8df' stroke-width='1.5'/%3E%3Crect x='342' y='212' width='76' height='86' rx='4' fill='%237aa689' fill-opacity='0.85' stroke='%23f2e8df' stroke-width='1.5'/%3E%3Crect x='430' y='244' width='98' height='54' rx='4' fill='%23d68c68' fill-opacity='0.85' stroke='%23f2e8df' stroke-width='1.5'/%3E%3Crect x='258' y='193' width='52' height='48' rx='4' fill='%23e07a52' fill-opacity='0.92' stroke='%23ffd166' stroke-width='2'/%3E%3Crect x='355' y='145' width='50' height='64' rx='4' fill='%23c99e5a' fill-opacity='0.92' stroke='%23ffd166' stroke-width='2'/%3E%3Crect x='452' y='189' width='56' height='52' rx='4' fill='%237395b8' fill-opacity='0.88' stroke='%23f2e8df' stroke-width='1.5'/%3E%3Cg fill='%23f2e8df'%3E%3Ccircle cx='262' cy='244' r='3.8'/%3E%3Ccircle cx='306' cy='244' r='3.8'/%3E%3Ccircle cx='380' cy='212' r='3.8'/%3E%3Ccircle cx='456' cy='244' r='3.8'/%3E%3Ccircle cx='504' cy='244' r='3.8'/%3E%3C/g%3E%3Ctext x='400' y='344' text-anchor='middle' fill='%23d68c68' font-family='monospace' font-size='15' letter-spacing='3.5'%3ECLOSED-LOOP SPATIAL %26amp%3B GENETIC SOLVER%3C/text%3E%3C/svg%3E"
+             data-link="/mewgenics.html"
              data-btn-text="Explore Interactive Lab →">
           <img class="work-thumb" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 96'%3E%3Crect width='140' height='96' fill='%231a1817'/%3E%3Cpolygon points='12,80 70,18 128,80' fill='%2325201d' stroke='%23e07a52' stroke-width='2'/%3E%3Crect x='30' y='60' width='24' height='18' fill='%23c25e38'/%3E%3Crect x='58' y='48' width='22' height='30' fill='%237aa689'/%3E%3Crect x='84' y='60' width='24' height='18' fill='%23d68c68'/%3E%3Crect x='62' y='30' width='14' height='16' fill='%23e07a52'/%3E%3C/svg%3E" alt="Mewgenics Closed-Loop Breeding & Spatial Architect thumbnail" />
           <span class="work-name">Mewgenics Closed-Loop Architect</span>
-          <span class="work-tag">Combinatorics & Simulated Annealing</span>
+          <span class="work-tag">Combinatorics &amp; Simulated Annealing</span>
         </div>
 
         <!-- Numismatic Optical Grader -->
@@ -925,27 +942,70 @@ data-img="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='
 
   <!-- Scripts -->
   <script>
-    // 1. Custom Magnetic Cursor
-    const cursor = document.getElementById('cursor');
-    const follower = document.getElementById('cursor-follower');
-    let mouseX = window.innerWidth / 2, mouseY = window.innerHeight / 2;
-    let followerX = mouseX, followerY = mouseY;
+    // 1. Custom Magnetic Cursor (GPU-composited & idle-paused)
+    (function initMagneticCursor() {
+      const cursor = document.getElementById('cursor');
+      const follower = document.getElementById('cursor-follower');
+      if (!cursor || !follower || window.matchMedia('(hover: none), (pointer: coarse)').matches) {
+        return;
+      }
 
-    window.addEventListener('mousemove', (e) => {
-      mouseX = e.clientX;
-      mouseY = e.clientY;
-      cursor.style.left = `${mouseX}px`;
-      cursor.style.top = `${mouseY}px`;
-    });
+      let mouseX = window.innerWidth / 2;
+      let mouseY = window.innerHeight / 2;
+      let followerX = mouseX;
+      let followerY = mouseY;
+      let hasMoved = false;
+      let rafId = null;
 
-    function animateCursor() {
-      followerX += (mouseX - followerX) * 0.15;
-      followerY += (mouseY - followerY) * 0.15;
-      follower.style.left = `${followerX}px`;
-      follower.style.top = `${followerY}px`;
-      requestAnimationFrame(animateCursor);
-    }
-    animateCursor();
+      function animateCursor() {
+        const dx = mouseX - followerX;
+        const dy = mouseY - followerY;
+        followerX += dx * 0.15;
+        followerY += dy * 0.15;
+        follower.style.transform = `translate3d(${followerX}px, ${followerY}px, 0) translate(-50%, -50%)`;
+
+        if (Math.abs(dx) > 0.15 || Math.abs(dy) > 0.15) {
+          rafId = requestAnimationFrame(animateCursor);
+        } else {
+          followerX = mouseX;
+          followerY = mouseY;
+          follower.style.transform = `translate3d(${followerX}px, ${followerY}px, 0) translate(-50%, -50%)`;
+          rafId = null;
+        }
+      }
+
+      window.addEventListener('mousemove', (e) => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+        cursor.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0) translate(-50%, -50%)`;
+
+        if (!hasMoved) {
+          hasMoved = true;
+          followerX = mouseX;
+          followerY = mouseY;
+          follower.style.transform = `translate3d(${followerX}px, ${followerY}px, 0) translate(-50%, -50%)`;
+          cursor.style.opacity = '1';
+          follower.style.opacity = '1';
+          return;
+        }
+
+        if (rafId === null) {
+          rafId = requestAnimationFrame(animateCursor);
+        }
+      }, { passive: true });
+
+      document.addEventListener('mouseleave', () => {
+        cursor.style.opacity = '0';
+        follower.style.opacity = '0';
+      });
+
+      document.addEventListener('mouseenter', () => {
+        if (hasMoved) {
+          cursor.style.opacity = '1';
+          follower.style.opacity = '1';
+        }
+      });
+    })();
 
     // 2. Floating Hover Image for Projects
     const floatingPreview = document.getElementById('floating-preview');
@@ -1007,91 +1067,138 @@ data-img="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='
     });
 
     // 3. Dynamic Ruled Gaussian Vault Canvas Simulation
-    const canvas = document.getElementById('vaultCanvas');
-    const ctx = canvas.getContext('2d');
-    const readout = document.getElementById('vaultReadout');
-    let width, height;
-    let waveAmplitude = 38;
-    let waveFrequency = 0.012;
-    let phase = 0;
-
-    function resizeCanvas() {
+    //    (Visibility-paused, cached bounding rect, zero per-frame object allocations)
+    (function initVaultCanvas() {
       const container = document.getElementById('canvas-container');
-      if (!container) return;
-      width = canvas.width = container.offsetWidth;
-      height = canvas.height = container.offsetHeight;
-    }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
+      const canvas = document.getElementById('vaultCanvas');
+      const readout = document.getElementById('vaultReadout');
+      if (!container || !canvas) return;
 
-    function updateWaveParams(x, y) {
-      waveAmplitude = (y / height) * 75 + 10;
-      waveFrequency = (x / width) * 0.022 + 0.006;
-      if (readout) {
-        readout.textContent = `λ: ${waveFrequency.toFixed(3)} • A: ${Math.round(waveAmplitude)}px`;
+      const ctx = canvas.getContext('2d');
+      const LAYERS = 11;
+      const X_STEP = 4;
+      const RIB_STEP = 10;
+
+      let width = 0;
+      let height = 0;
+      let cols = 0;
+      let layerYs = [];
+      let canvasRect = null;
+      let waveAmplitude = 38;
+      let waveFrequency = 0.012;
+      let phase = 0;
+      let isInView = true;
+      let rafId = null;
+
+      function refreshRect() {
+        canvasRect = canvas.getBoundingClientRect();
       }
-    }
 
-    canvas.addEventListener('mousemove', (e) => {
-      const rect = canvas.getBoundingClientRect();
-      updateWaveParams(e.clientX - rect.left, e.clientY - rect.top);
-    });
-
-    canvas.addEventListener('touchmove', (e) => {
-      if (e.touches.length > 0) {
-        const rect = canvas.getBoundingClientRect();
-        updateWaveParams(e.touches[0].clientX - rect.left, e.touches[0].clientY - rect.top);
+      function resizeCanvas() {
+        width = canvas.width = container.offsetWidth;
+        height = canvas.height = container.offsetHeight;
+        cols = Math.floor(width / X_STEP) + 1;
+        layerYs = Array.from({ length: LAYERS }, () => new Float32Array(cols));
+        refreshRect();
+        renderVaultFrame();
       }
-    }, { passive: true });
 
-    function drawVault() {
-      ctx.clearRect(0, 0, width, height);
+      window.addEventListener('resize', resizeCanvas, { passive: true });
+      window.addEventListener('scroll', () => { canvasRect = null; }, { passive: true });
 
-      const layers = 11;
-      const pointsPerLayer = [];
-
-      // Calculate and render each longitudinal wave layer
-      for (let j = 0; j < layers; j++) {
-        ctx.beginPath();
-        const offsetY = (height / (layers + 1)) * (j + 1);
-        const alpha = 0.15 + (j / layers) * 0.65;
-        ctx.strokeStyle = `rgba(224, 122, 82, ${alpha})`;
-        ctx.lineWidth = 1.3;
-
-        const layerPts = [];
-        for (let x = 0; x <= width; x += 4) {
-          const y = offsetY + Math.sin(x * waveFrequency + phase + (j * 0.35)) * waveAmplitude;
-          layerPts.push({ x, y });
-          if (x === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
+      function updateWaveParams(clientX, clientY) {
+        if (!canvasRect) refreshRect();
+        if (!width || !height) return;
+        const x = Math.max(0, Math.min(width, clientX - canvasRect.left));
+        const y = Math.max(0, Math.min(height, clientY - canvasRect.top));
+        waveAmplitude = (y / height) * 75 + 10;
+        waveFrequency = (x / width) * 0.022 + 0.006;
+        if (readout) {
+          readout.textContent = `λ: ${waveFrequency.toFixed(3)} • A: ${Math.round(waveAmplitude)}px`;
         }
-        pointsPerLayer.push(layerPts);
-        ctx.stroke();
       }
 
-      // Render ruled transversal generators connecting adjacent layers (Vault Mesh)
-      const ribStep = 10;
-      if (pointsPerLayer.length > 1 && pointsPerLayer[0].length > 0) {
+      canvas.addEventListener('mouseenter', refreshRect, { passive: true });
+      canvas.addEventListener('mousemove', (e) => {
+        updateWaveParams(e.clientX, e.clientY);
+      }, { passive: true });
+
+      canvas.addEventListener('touchstart', refreshRect, { passive: true });
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 0) {
+          updateWaveParams(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      function renderVaultFrame() {
+        if (!width || !height || !cols) return;
+        ctx.clearRect(0, 0, width, height);
+
+        // Longitudinal wave layers
+        for (let j = 0; j < LAYERS; j++) {
+          const offsetY = (height / (LAYERS + 1)) * (j + 1);
+          const alpha = 0.15 + (j / LAYERS) * 0.65;
+          const ys = layerYs[j];
+
+          ctx.beginPath();
+          ctx.strokeStyle = `rgba(224, 122, 82, ${alpha})`;
+          ctx.lineWidth = 1.3;
+
+          for (let i = 0; i < cols; i++) {
+            const x = i * X_STEP;
+            const y = offsetY + Math.sin(x * waveFrequency + phase + j * 0.35) * waveAmplitude;
+            ys[i] = y;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+
+        // Ruled transversal generators connecting adjacent layers
         ctx.strokeStyle = 'rgba(214, 140, 104, 0.12)';
         ctx.lineWidth = 0.8;
         ctx.beginPath();
-        for (let i = 0; i < pointsPerLayer[0].length; i += ribStep) {
-          for (let j = 0; j < layers - 1; j++) {
-            const p1 = pointsPerLayer[j][i];
-            const p2 = pointsPerLayer[j + 1][i];
-            if (p1 && p2) {
-              ctx.moveTo(p1.x, p1.y);
-              ctx.lineTo(p2.x, p2.y);
-            }
+        for (let i = 0; i < cols; i += RIB_STEP) {
+          const x = i * X_STEP;
+          for (let j = 0; j < LAYERS - 1; j++) {
+            ctx.moveTo(x, layerYs[j][i]);
+            ctx.lineTo(x, layerYs[j + 1][i]);
           }
         }
         ctx.stroke();
       }
 
-      phase += 0.022;
-      requestAnimationFrame(drawVault);
-    }
-    drawVault();
+      function tick() {
+        if (!isInView || document.hidden) {
+          rafId = null;
+          return;
+        }
+        renderVaultFrame();
+        phase += 0.022;
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function syncAnimation() {
+        if (isInView && !document.hidden) {
+          if (rafId === null) rafId = requestAnimationFrame(tick);
+        } else if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      }
+
+      if (typeof IntersectionObserver === 'function') {
+        const observer = new IntersectionObserver((entries) => {
+          isInView = Boolean(entries[0]?.isIntersecting);
+          syncAnimation();
+        }, { threshold: 0.01 });
+        observer.observe(container);
+      }
+
+      document.addEventListener('visibilitychange', syncAnimation);
+      resizeCanvas();
+      syncAnimation();
+    })();
   </script>
 </body>
 </html>
